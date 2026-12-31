@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>軌道車輛 · 機械組立台</title>
+    <link rel="stylesheet" href="./assets/css/viewer.css" />
+    <script defer src="./assets/vendor/three-r180.min.js"></script>
+    <script defer src="./assets/models/parts.js"></script>
+    <script defer src="./assets/models/geometry.js"></script>
+    <script defer src="./assets/models/occlusion.js"></script>
+    <script defer src="./assets/models/environment.js"></script>
+    <script defer src="./assets/js/shaders.js"></script>
+    <script defer src="./assets/js/model-loader.js"></script>
+    <script defer src="./assets/js/viewer.js"></script>
+  </head>
+  <body>
+    <header>
+      <i></i>
+      <b>軌道車輛　機械組立台</b>
+      <span>RAIL LAB　 /　 03</span>
+      <button id="prefs" title="調整攝影棚光線、材質與畫質">光影設定</button>
+      <button id="info">說明</button>
+      <button id="reset">整車復位</button>
+    </header>
+    <main>
+      <section>
+        <nav>
+          <button id="back">‹ 回上層</button>
+          <button data-mode="all" class="on">整車</button>
+          <button data-mode="frame">骨架</button>
+          <button data-mode="base">車下</button>
+          <button data-mode="body">車體</button>
+          <select id="take" aria-label="快速鏡頭">
+            <option value="">特寫鏡頭</option>
+            <option value="nose">車頭與頭燈</option>
+            <option value="coupler">車端連結器</option>
+            <option value="wheel">軸箱與懸吊</option>
+            <option value="valve">供電箱與閥件</option>
+            <option value="battery">電池箱前蓋</option>
+            <option value="door">雙扇車門</option>
+            <option value="rail">中央管線</option>
+          </select>
+          <select id="quick" aria-label="選擇局部詳圖">
+            <option value="">局部拆解</option>
+          </select>
+        </nav>
+        <div class="stage" id="stage">
+          <canvas id="cv" tabindex="0" aria-label="3D 軌道車輛，方向鍵可平移"></canvas>
+          <div id="axis">
+            <button id="panleft" title="畫面左移" aria-label="畫面左移">←</button>
+            <button id="panright" title="畫面右移" aria-label="畫面右移">→</button>
+            <button id="plus" aria-label="放大視角">＋</button>
+            <button id="minus" aria-label="縮小視角">－</button>
+            <button id="fit" title="置中及縮放至全部可見" aria-label="視角置中">◎</button>
+            <button id="wide" title="切換大畫面" aria-label="切換大畫面">⛶</button>
+          </div>
+          <div id="modebar">
+            <button id="pan" title="平移視角 P" class="on">✥ 平移</button>
+            <button id="spin" title="旋轉視角 R">↻ 旋轉</button>
+            <button id="tool" title="拖曳零件 D">拆件</button>
+          </div>
+          <div class="label">
+            <span id="label">全車組立</span>
+            <small id="small">ASSEMBLY　/　41</small>
+          </div>
+          <div id="status"></div>
+          <div id="pick" hidden></div>
+          <div class="hint" id="hint">拖曳平移，滾輪或雙指縮放。</div>
+          <div id="loading">正在載入離線 3D 模型…</div>
+        </div>
+        <div class="toolbar">
+          <button id="play" class="primary">展開</button>
+          <label for="slider">分解量</label>
+          <input id="slider" type="range" value="0" min="0" max="100" />
+          <span id="read">0%</span>
+          <div class="control">
+            <button id="view">轉視角</button>
+            <button class="on" id="lock" title="阻止手動拖入原先不相交的零件外框">防重疊</button>
+          </div>
+        </div>
+        <div class="hintrow">
+          <span>依照片推估組立位置，僅供數位檢視。按 F 置中。</span>
+          <button id="shot">匯出 4K 圖片 ↗</button>
+        </div>
+      </section>
+      <aside>
+        <div class="tools">
+          <div id="number">零件目錄</div>
+          <span id="title">選取總成查看細節</span>
+          <div class="row">
+            <button class="primary" id="detail">拆看子件</button>
+            <button id="isolate">單獨檢視</button>
+            <button id="focus">放大</button>
+          </div>
+          <div class="row">
+            <button id="pull">抽出</button>
+            <button id="home">單件復位</button>
+            <button id="undo">復原</button>
+            <button id="show">全顯示</button>
+          </div>
+        </div>
+        <div class="listtop">
+          <input id="search" type="search" placeholder="輸入編號或名稱" aria-label="搜尋零件" />
+          <span id="count"></span>
+        </div>
+        <div id="list"></div>
+      </aside>
+    </main>
+    <dialog id="options">
+      <form method="dialog">
+        <h2>光影與畫質</h2>
+        <label>
+          繪圖品質
+          <select id="quality">
+            <option value="0">省電</option>
+            <option value="1" selected>高畫質</option>
+            <option value="2">精細</option>
+          </select>
+        </label>
+        <label>
+          攝影棚背景
+          <select id="backdrop">
+            <option value="0">淺灰</option>
+            <option value="1">深藍</option>
+            <option value="2">純白</option>
+          </select>
+        </label>
+        <label>
+          表面高光
+          <input type="range" min="0" max="200" value="100" id="shine" />
+          <output id="shiner">100%</output>
+        </label>
+        <label>
+          整體亮度
+          <input type="range" min="40" max="175" value="100" id="lum" />
+          <output id="lumr">100%</output>
+        </label>
+        <label>
+          棚燈方向
+          <input type="range" id="angle" min="-180" max="180" value="0" />
+          <output id="angler">0°</output>
+        </label>
+        <label>
+          表面紋理
+          <input type="checkbox" checked id="grain" />
+        </label>
+        <label>
+          接縫陰影
+          <input type="checkbox" checked id="ao" />
+        </label>
+        <p>高光會隨視角轉動。接縫陰影以組立位置預先計算，分解時會減淡。</p>
+        <div class="actions">
+          <button type="button" id="defaults">預設值</button>
+          <button type="button" id="shot2">匯出 4K</button>
+          <button class="primary">完成</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="help">
+      <h2>平移、旋轉與拆件</h2>
+      <ol>
+        <li>
+          預設「平移」。在任何位置拖曳都能移動畫面。其他模式可用右鍵、中鍵或按住 Shift
+          拖曳。方向鍵也能平移，F 或 ◎ 置中。
+        </li>
+        <li>雙指同向拖曳可平移，張合可同時縮放。滾輪以指標為中心縮放。觸控板左右滑動可橫移。</li>
+        <li>
+          按 P 平移、R 旋轉、D
+          拆件。「拆件」模式才能直接拖移零件，拖曳空白處可旋轉。點一下零件或目錄可選取，按「放大」聚焦。
+        </li>
+        <li>
+          「特寫鏡頭」會回到整車查看局部，請先完成當前拆件操作。「局部拆解」可直接選擇總成，按「檢視網格」再細分。單件復位會回到原組立位置。「復原」可撤銷位移。「整車復位」會重新載入全車。
+        </li>
+        <li>
+          「防重疊」會阻擋拖移新增的外框重疊。套合、隱藏件、原有接觸、抽出及動畫不在檢查範圍。橘色虛線顯示原位。
+        </li>
+        <li>
+          「光影設定」可以轉動棚燈、調整高光和畫質。「匯出 4K」保存目前角度與零件位置，長邊 3840
+          像素，不含選取色或介面。
+        </li>
+      </ol>
+      <p>車門、骨架、連桿及未拍到的構造為推估。視圖限數位檢視，並未驗證受力、淨空或實車拆裝程序。</p>
+      <form method="dialog"><button class="primary">知道了</button></form>
+    </dialog>
+  </body>
+</html>
