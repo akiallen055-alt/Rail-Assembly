@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>軌道車輛 · 3D 組立與模擬駕駛</title>
+    <meta name="description" content="拆解雙節列車、走進客室，或坐上駕駛台。沿高架路線穿越市區與河岸，挑戰精準停站。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23102b34'/%3E%3Crect x='6' y='4' width='20' height='21' rx='5' fill='%23c4e96b'/%3E%3Cpath fill='%23102b34' d='M9 8h14v8H9zM9 19h4v3H9zM19 19h4v3h-4z'/%3E%3Cpath stroke='%23c4e96b' stroke-width='2' d='M11 24l-4 5m14-5 4 5'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./assets/css/viewer.css" />
+    <link rel="stylesheet" href="./assets/css/driving.css" />
+    <script defer src="./assets/vendor/three-r180.min.js"></script>
+    <script defer src="./assets/models/parts.js"></script>
+    <script defer src="./assets/models/geometry.js"></script>
+    <script defer src="./assets/models/occlusion.js"></script>
+    <script defer src="./assets/models/environment.js"></script>
+    <script defer src="./assets/models/textures.js"></script>
+    <script defer src="./assets/js/shaders.js"></script>
+    <script defer src="./assets/js/model-loader.js"></script>
+    <script defer src="./assets/js/train.js"></script>
+    <script defer src="./assets/js/drive.js"></script>
+    <script defer src="./assets/js/scenery.js"></script>
+    <script defer src="./assets/js/cabin.js"></script>
+    <script defer src="./assets/js/console.js"></script>
+    <script defer src="./assets/js/ride.js"></script>
+    <script defer src="./assets/js/viewer.js"></script>
+  </head>
+  <body>
+    <header>
+      <i></i>
+      <b>軌道車輛<span class="long">　機械組立台</span></b>
+      <span>RAIL LAB　 /　 04</span>
+      <button id="board" disabled>上車體驗</button>
+      <button id="driveCab" disabled>模擬駕駛</button>
+      <button id="prefs" title="調整攝影棚光線、材質與畫質">光影設定</button>
+      <button id="info">說明</button>
+      <button id="reset">整車復位</button>
+    </header>
+    <main>
+      <section id="workshop" aria-label="模型檢視">
+        <nav aria-label="組立檢視">
+          <button id="back" hidden>‹ 回上層</button>
+          <button data-mode="all" class="on">整車</button>
+          <button data-mode="frame">骨架</button>
+          <button data-mode="base">車下</button>
+          <button data-mode="body">車體</button>
+          <select id="car" aria-label="檢視車廂">
+            <option value="both">兩節編組</option>
+            <option value="A">A 車・車頭</option>
+            <option value="B">B 車・車尾</option>
+          </select>
+          <select id="take" aria-label="快速鏡頭">
+            <option value="">特寫鏡頭</option>
+            <option value="nose">車頭與頭燈</option>
+            <option value="coupler">車端連結器</option>
+            <option value="wheel">軸箱與懸吊</option>
+            <option value="valve">供電箱與閥件</option>
+            <option value="battery">電池箱前蓋</option>
+            <option value="door">雙扇車門</option>
+            <option value="rail">中央管線</option>
+            <option value="roof">車頂貫通接合</option>
+            <option value="fans">空調與散熱口</option>
+          </select>
+          <select id="quick" aria-label="選擇局部詳圖">
+            <option value="">局部拆解</option>
+          </select>
+        </nav>
+        <div class="stage" id="stage">
+          <canvas
+            id="cv"
+            tabindex="0"
+            aria-label="3D 軌道車輛，方向鍵平移，按 R 後用方向鍵旋轉，零件可從目錄選取"
+          ></canvas>
+          <div id="axis">
+            <button id="panleft" title="畫面左移" aria-label="畫面左移">
+              ←
+            </button>
+            <button id="panright" title="畫面右移" aria-label="畫面右移">
+              →
+            </button>
+            <button id="plus" aria-label="放大視角">＋</button>
+            <button id="minus" aria-label="縮小視角">－</button>
+            <button id="fit" title="置中及縮放至全部可見" aria-label="視角置中">
+              ◎
+            </button>
+            <button id="wide" title="切換大畫面" aria-label="切換大畫面">
+              ⛶
+            </button>
+          </div>
+          <div id="modebar">
+            <button id="pan" title="平移視角 P" class="on">✥ 平移</button>
+            <button id="spin" title="旋轉視角 R">↻ 旋轉</button>
+            <button id="tool" title="拖曳零件 D">拆件</button>
+          </div>
+          <div class="label">
+            <span id="label">全車組立</span>
+            <small id="small">A + B</small>
+          </div>
+          <div id="status" role="status"></div>
+          <div id="pick" hidden></div>
+          <div class="hint" id="hint">拖曳平移，滾輪或雙指縮放。</div>
+          <div id="loading" role="status">正在載入雙節列車…</div>
+        </div>
+        <div class="toolbar">
+          <button id="play" class="primary">展開</button>
+          <label for="slider">分解量</label>
+          <input id="slider" type="range" value="0" min="0" max="100" />
+          <span id="read">0%</span>
+          <div class="control">
+            <button id="view">轉視角</button>
+            <button
+              class="on"
+              id="lock"
+              title="阻止手動拖入原先不相交的零件外框"
+            >
+              防重疊
+            </button>
+          </div>
+        </div>
+        <div class="hintrow">
+          <span
+            >爆炸圖為結構示意，不代表實際製造 BOM 或拆裝順序；塗裝分色固定於車身。按 F
+            置中。</span
+          >
+          <button id="shot">匯出 4K 圖片 ↗</button>
+        </div>
+      </section>
+      <aside aria-label="零件目錄">
+        <div class="tools">
+          <div id="number">零件目錄</div>
+          <span id="title" role="status">選取總成查看細節</span>
+          <p id="structure" role="status">
+            選取零件後顯示與實際機械構造、裝配順序及相鄰構件的關係
+          </p>
+          <div class="row">
+            <button class="primary" id="detail">拆看子件</button>
+            <button id="isolate">單獨檢視</button>
+            <button id="focus">放大</button>
+          </div>
+          <div class="row">
+            <button id="pull">抽出</button>
+            <button id="home">單件復位</button>
+            <button id="undo">復原</button>
+            <button id="show">全顯示</button>
+          </div>
+        </div>
+        <div class="listtop">
+          <input
+            id="search"
+            type="search"
+            placeholder="輸入編號或名稱"
+            aria-label="搜尋零件"
+          />
+          <span id="count" role="status"></span>
+        </div>
+        <div id="list"></div>
+      </aside>
+    </main>
+    <dialog id="ride" aria-label="雙節列車體驗">
+      <div class="ridebar">
+        <button id="leave">回組立台</button>
+        <select id="station" aria-label="車內位置">
+          <option value="A">車頭駕駛台 A</option>
+          <option value="salonA" selected>A 車客室</option>
+          <option value="link">中央貫通道</option>
+          <option value="salonB">B 車客室</option>
+          <option value="B">車尾駕駛台 B</option>
+          <option value="platform">月台</option>
+          <option value="concourse">穿堂層</option>
+        </select>
+        <button id="look">視角回正</button>
+        <button id="street" title="以目前示意站名搜尋 Google 地圖與街景" aria-label="Google 街景"><span>Google </span>街景</button>
+        <select id="cabView" aria-label="駕駛視角" hidden>
+          <option value="seat">駕駛座</option>
+          <option value="angle">右側斜視</option>
+          <option value="close">面板近看</option>
+          <option value="front">前窗視角</option>
+          <option value="outside">車外追蹤</option>
+        </select>
+        <button id="guide" aria-label="乘車與駕駛說明">?</button>
+      </div>
+      <div id="viewport">
+        <div id="hud">
+          <strong id="speed">0</strong> km/h　<span id="trip"></span>
+          <span id="limit" title="路段限速（公里／小時）"></span>
+        </div>
+        <div id="route"></div>
+        <div id="guidance">
+          <div id="driveLine"><strong id="notch"></strong><span id="advice"></span></div>
+          <div id="lineProgress"><i></i></div>
+        </div>
+        <div id="feedback" hidden></div>
+        <div id="target" aria-hidden="true" hidden></div>
+        <span id="report" role="status" aria-atomic="true"></span>
+      </div>
+      <div id="controls">
+        <div id="notice" role="status"></div>
+        <div class="ridebar" id="walk">
+          <button id="goA">前進</button>
+          <button id="goB">後退</button>
+          <button id="turn">轉身</button>
+          <button id="desk" class="primary">到駕駛台</button>
+          <button id="stationDoor">開車門</button>
+          <button id="exitStation">出月台</button>
+          <button id="downConcourse">下穿堂層</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="instructions" aria-label="乘車與駕駛說明">
+      <h2>乘車與駕駛</h2>
+      <p>
+        客室內可拖曳或用方向鍵環顧，按 V 回正。點按或長按「前進／後退」或用 W／S
+        跟隨視角移動，A／D 橫移。轉身後可直達另一端的駕駛台。
+      </p>
+      <p>
+        在駕駛座向右拖動左側鑰匙解鎖，再向上拖綠蓋。也可輕點鑰匙與蓋板。拖曳空白處環顧，或從視角選單切換至面板近看、前窗視角或車外追蹤。車外可拖曳環繞整列車，輕點車外或前窗畫面回到駕駛座。
+      </p>
+      <p>
+        拖動右側黑色主控桿，或用 ↑／↓ 加減段位。P1–P4 牽引，N 惰行，B1–B3 制動。拉到底或按空白鍵進入 EB 緊急制動，停穩後回 N 才能重新牽引。按 V 切換前窗，H 鳴笛，O 操作月台側車門。
+      </p>
+      <p>
+        紅圈為限速，進站時依建議速度提前減速。盡量停在 0 公尺，超速與緊急制動會扣分。按 M 或切換駕駛模式旋鈕可選擇自動行車，推至 P 段後自動駛至下一站；回 N 或制動即可接手。
+      </p>
+      <p>
+        每站相距 500 公尺，在站牌前後 12 公尺內停穩即到站。停穩才能合蓋或換端，兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
+      </p>
+      <p>
+        列車到站停穩後，可在客室開啟車門、出月台，再由月台樓梯下到穿堂層。使用方向鍵環顧，用 W、A、S、D 或「前進／後退」移動。
+      </p>
+      <p><label><input type="checkbox" id="effects" checked /> 行駛與機械音效</label></p>
+      <form method="dialog"><button class="primary">繼續體驗</button></form>
+    </dialog>
+    <dialog id="options" aria-label="光影與畫質">
+      <form method="dialog">
+        <h2>光影與畫質</h2>
+        <label>
+          繪圖品質
+          <select id="quality">
+            <option value="0">省電</option>
+            <option value="1" selected>高畫質</option>
+            <option value="2">精細</option>
+          </select>
+        </label>
+        <label>
+          攝影棚背景
+          <select id="backdrop">
+            <option value="0">淺灰</option>
+            <option value="1">深藍</option>
+            <option value="2">純白</option>
+          </select>
+        </label>
+        <label>
+          表面高光
+          <input type="range" min="0" max="200" value="100" id="shine" />
+          <output id="shiner">100%</output>
+        </label>
+        <label>
+          整體亮度
+          <input type="range" min="40" max="175" value="100" id="lum" />
+          <output id="lumr">100%</output>
+        </label>
+        <label>
+          棚燈方向
+          <input type="range" id="angle" min="-180" max="180" value="0" />
+          <output id="angler">0°</output>
+        </label>
+        <label>
+          表面紋理
+          <input type="checkbox" checked id="grain" />
+        </label>
+        <label>
+          接縫陰影
+          <input type="checkbox" checked id="ao" />
+        </label>
+        <p>高光會隨視角轉動。接縫陰影以組立位置預先計算，分解時會減淡。</p>
+        <div class="actions">
+          <button type="button" id="defaults">預設值</button>
+          <button type="button" id="shot2">匯出 4K</button>
+          <button class="primary">完成</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="help" aria-label="操作說明">
+      <h2>平移、旋轉與拆件</h2>
+      <ol>
+        <li>
+          雙節編組的 A、B
+          車可分別拆解。選定車廂可檢視單車，特寫和局部拆解預設使用選取的車廂。按
+          R 後方向鍵旋轉，P 後方向鍵平移。
+        </li>
+        <li>
+          按「上車體驗」進入客室，沿走道前往任一端。先轉左側鑰匙、上掀綠色蓋板，再操作主控桿。停穩後才能離開駕駛台。此為虛擬操作，非實車訓練。
+        </li>
+        <li>
+          預設「平移」。在任何位置拖曳都能移動畫面。其他模式可用右鍵、中鍵或按住
+          Shift 拖曳。方向鍵也能平移，F 或 ◎ 置中。
+        </li>
+        <li>
+          雙指同向拖曳可平移，張合可同時縮放。滾輪以指標為中心縮放。觸控板左右滑動可橫移。
+        </li>
+        <li>
+          按 P 平移、R 旋轉、D
+          拆件。「拆件」模式才能直接拖移零件，拖曳空白處可旋轉。點一下零件或目錄可選取，按「放大」聚焦。
+        </li>
+        <li>
+          「特寫鏡頭」會回到整車查看局部，請先完成當前拆件操作。「局部拆解」可直接選擇總成，按「檢視網格」再細分。單件復位會回到原組立位置。「復原」可撤銷位移。「整車復位」會重新載入全車。
+        </li>
+        <li>
+          「防重疊」會阻擋拖移新增的外框重疊。套合、隱藏件、原有接觸、抽出及動畫不在檢查範圍。橘色虛線顯示原位。
+        </li>
+        <li>
+          「光影設定」可以轉動棚燈、調整高光和畫質。「匯出
+          4K」保存目前角度與零件位置，長邊 3840 像素，不含選取色或介面。
+        </li>
+      </ol>
+      <p>
+        車門、骨架、連桿及未拍到的構造為推估。視圖限數位檢視，並未驗證受力、淨空或實車拆裝程序。
+      </p>
+      <form method="dialog"><button class="primary">知道了</button></form>
+    </dialog>
+  </body>
+</html>

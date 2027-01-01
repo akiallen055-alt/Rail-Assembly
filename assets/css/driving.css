@@ -1,0 +1,160 @@
+/* Driving aids stay at the edges so the desk and track remain interactive. */
+#driveCab {
+  background: #c4e662;
+  color: #102832;
+  border-color: #d6f290;
+  font-weight: 700;
+}
+header #board {
+  background: #20414c;
+  color: white;
+  border-color: #557580;
+}
+#ride:not(.inCab) :is(#limit, #guidance) {
+  display: none;
+}
+#hud,
+#route,
+#guidance,
+#feedback {
+  backdrop-filter: blur(9px);
+  border: 1px solid #c9eef340;
+  box-shadow: 0 3px 12px #02131b30;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#ride #hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#limit {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  background: white;
+  border: 3px solid #f14840;
+  border-radius: 50%;
+  color: #101d24;
+  font: 800 15px/1 system-ui;
+  margin-left: 5px;
+}
+#hud.over #speed,
+#guidance.caution #advice {
+  color: #ffb37b;
+}
+#ride #cv:focus-visible {
+  outline: 1px solid #88c5cf80;
+}
+#guidance,
+#feedback {
+  position: absolute;
+  color: #f6fbfa;
+  background: #0a2636eb;
+  border-radius: 9px;
+}
+#guidance {
+  bottom: 14px;
+  left: 16px;
+  padding: 9px 13px 11px;
+  min-width: 195px;
+  font-size: 14px;
+}
+#driveLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 18px;
+}
+#notch {
+  color: #c4e662;
+  white-space: pre;
+}
+#lineProgress {
+  height: 4px;
+  background: #69818a;
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+#lineProgress i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #c4e662;
+}
+#guidance.caution #lineProgress i {
+  background: #ff985f;
+}
+#feedback {
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  text-align: center;
+  font-size: 14px;
+  width: max-content;
+  max-width: 95%;
+}
+@media (max-width: 760px), (max-height: 545px) {
+  #feedback {
+    top: 50px;
+    font-size: 12px;
+  }
+  #guidance {
+    left: 7px;
+    bottom: 7px;
+    padding: 5px 8px;
+    min-width: 144px;
+    font-size: 12px;
+  }
+  #driveLine {
+    gap: 10px;
+  }
+  #limit {
+    width: 25px;
+    height: 25px;
+    font-size: 12px;
+    border-width: 2px;
+  }
+  #ride #hud {
+    padding: 3px 7px;
+    gap: 3px;
+  }
+  #ride #walk {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 510px) {
+  header {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  header b {
+    display: none;
+  }
+  header #board,
+  header #prefs {
+    margin: 0;
+  }
+  header button {
+    flex: 1 1 auto;
+    padding-inline: 3px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 355px) {
+  header button {
+    font-size: 12px;
+  }
+  #ride .ridebar > button {
+    min-width: 35px;
+  }
+}
+/* Touch laptops still need a single full-height row, not a tall empty second row. */
+@media (min-width: 761px) and (min-height: 546px) {
+  main {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
