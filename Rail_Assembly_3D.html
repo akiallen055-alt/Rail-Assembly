@@ -14643,14 +14643,35 @@ async function startViewer() {
       draw();
     }
   };
-  $("board").onclick = () => {
-    cancel();
-    ride.enter();
-  };
-  $("driveCab").onclick = () => {
-    cancel();
-    ride.enter(carChoice());
-  };
+  for (const id of ["board", "driveCab"]) {
+    const button = $(id);
+    button.onclick = () => {
+      if ($("ride").open) return;
+      cancel();
+      ride.enter(id === "driveCab" ? carChoice() : "salonA");
+    };
+    // After a drag and an orientation change Chromium can deliver a complete
+    // tap without a click. Handle only stationary, single-finger taps here.
+    let start;
+    button.ontouchstart = (event) => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    };
+    button.ontouchcancel = () => (start = null);
+    button.ontouchend = (event) => {
+      const from = start,
+        to = event.changedTouches[0];
+      start = null;
+      if (
+        !from ||
+        event.touches.length ||
+        from.identifier !== to.identifier ||
+        Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) > 10
+      )
+        return;
+      event.preventDefault();
+      button.click();
+    };
+  }
   new ResizeObserver(resize).observe(stage);
   resize();
   setTool("pan");
