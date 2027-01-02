@@ -1,12 +1,13 @@
 // Use the registration scope, not the host root: GitHub project pages can
 // share their origin with unrelated sites and other copies of this viewer.
 const scope = self.registration.scope;
-const release = "build-7ea03996d7e4933a";
+const release = "build-e53951478f524158";
 const prefix = "rail-assembly:" + scope + ":";
 const cacheName = prefix + release;
 const index = new URL("index.html", scope).href;
 const standalone = new URL("Rail_Assembly_3D.html", scope).href;
 const icons = ["manifest.webmanifest", "rail-192.png", "rail-512.png"];
+const geometryPath = /^assets\/models\/geometry-[0-9a-f]{16}\.bin$/;
 
 async function readShellHead(response) {
   // A truncated HTTP 200 can end cleanly, without a stream error. Validate
@@ -31,21 +32,61 @@ async function fetchShell() {
   throw new Error("Could not cache the complete rail viewer");
 }
 
+function shellAssets(head) {
+  // Both modular scripts and Pages binary preloads are declared in the head.
+  const files = new Set(icons);
+  const parts = new Map();
+  for (const [tag, path] of head.matchAll(
+    /<(?:script|link)\b[^>]*\b(?:src|href)=["']\.\/(assets\/[^"']+)["'][^>]*>/gi,
+  )) {
+    if (!geometryPath.test(path)) files.add(path);
+    else {
+      const bytes = Number(tag.match(/\bdata-rail-part=["'](\d+)["']/i)?.[1]);
+      if (!Number.isSafeInteger(bytes) || bytes <= 0)
+        throw new Error("Invalid geometry length: " + path);
+      parts.set(new URL(path, scope).href, bytes);
+    }
+  }
+  return { files, parts };
+}
+
+async function cachePart(cache, url, bytes) {
+  if (await cache.match(url)) return;
+  // Reuse the browser's preload, but bypass it if the transfer was incomplete.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { cache: attempt ? "reload" : "force-cache" });
+      if (
+        response.status !== 200 ||
+        (await response.clone().arrayBuffer()).byteLength !== bytes
+      )
+        throw new Error("Incomplete geometry: " + url);
+    } catch (error) {
+      if (attempt === 2) throw error;
+      continue;
+    }
+    await cache.put(url, response);
+    return;
+  }
+}
+
+async function cacheParts(cache, parts) {
+  await Promise.all(
+    [...parts].map(([url, size]) => cachePart(cache, url, size)),
+  );
+}
+
 async function installShell() {
   const { response, head } = await fetchShell();
-  // The development entry has local scripts/styles. The Pages entry already
-  // embeds them, so an unconditional list of assets would break installation.
-  const files = new Set(icons);
-  for (const [, path] of head.matchAll(
-    /<(?:script|link)\b[^>]*\b(?:src|href)=["']\.\/(assets\/[^"']+)["']/gi,
-  ))
-    files.add(path);
+  const { files, parts } = shellAssets(head);
   const cache = await caches.open(cacheName);
   await cache.addAll(
     [...files].map(
       (path) => new Request(new URL(path, scope), { cache: "reload" }),
     ),
   );
+  await cacheParts(cache, parts);
   await cache.put(index, response);
   await self.skipWaiting();
 }
@@ -66,16 +107,20 @@ self.addEventListener("activate", (event) => {
 async function networkFirst(request, key) {
   const cache = await caches.open(cacheName);
   let response;
+  let head;
   try {
     response = await fetch(request, { cache: "no-cache" });
     if (response.ok && (key === index || key === standalone))
-      await readShellHead(response);
+      head = await readShellHead(response);
   } catch {
     // Offline and interrupted HTML transfers use the same last-good fallback.
     response = undefined;
   }
   if (response?.ok) {
     try {
+      // A new HTML release may arrive before its worker. Never replace the
+      // working offline page until all the files it references are available.
+      if (head) await cacheParts(cache, shellAssets(head).parts);
       await cache.put(key, response.clone());
     } catch (error) {
       // Cache.put reads the entire stream. If the transfer broke, don't
@@ -97,6 +142,13 @@ async function networkFirst(request, key) {
   );
 }
 
+async function geometryFirst(request, key) {
+  const cache = await caches.open(cacheName);
+  // Only cachePart may write these keys: an unknown preload from a newer
+  // page has no trusted length until its HTML arrives.
+  return (await cache.match(key)) || fetch(request);
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("range")) return;
@@ -105,6 +157,10 @@ self.addEventListener("fetch", (event) => {
   if (!url.href.startsWith(scope)) return;
   const path = url.href.slice(scope.length);
   const key = !path ? index : url.href;
+  if (geometryPath.test(path)) {
+    event.respondWith(geometryFirst(request, key));
+    return;
+  }
   if (
     key === index ||
     key === standalone ||
