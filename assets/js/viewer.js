@@ -1375,7 +1375,8 @@ async function startViewer() {
   $("driveCab").disabled = false;
 }
 startViewer().catch((error) => {
-  $("loading").textContent =
-    "無法啟動 3D，請確認瀏覽器支援 WebGL 2 與 gzip 解壓縮。" + error.message;
+  $("loading").textContent = error instanceof ModelDownloadError
+    ? error.message
+    : "無法啟動 3D，請確認瀏覽器支援 WebGL 2 與 gzip 解壓縮。" + error.message;
   console.error(error);
 });

@@ -1,10 +1,57 @@
-// 模型資源用傳統腳本載入，直接以 file:// 開啟也不需要發出網路請求。
+class ModelDownloadError extends Error {}
+
+// Only the hosted build splits the compressed geometry. Keep the parts in
+// document order even when a slower part has to be downloaded again.
+async function loadGeometryParts() {
+  const links = [...document.querySelectorAll("link[data-rail-part]")];
+  const status = document.getElementById("loading");
+  let complete = 0;
+  return Promise.all(
+    links.map(async (link) => {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const url = new URL(link.href);
+        if (attempt) url.searchParams.set("retry", attempt);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 30000);
+        try {
+          const response = await fetch(url, {
+            signal: controller.signal,
+            cache: attempt ? "reload" : "default",
+          });
+          if (!response.ok) throw Error("HTTP " + response.status);
+          const data = await response.arrayBuffer();
+          if (data.byteLength !== Number(link.dataset.railPart))
+            throw Error("Incomplete geometry");
+          complete++;
+          status.textContent = "正在載入雙節列車… " + complete + " / " + links.length;
+          return data;
+        } catch (error) {
+          if (attempt === 3)
+            throw new ModelDownloadError("模型下載中斷，請檢查網路並重新整理。", {
+              cause: error,
+            });
+        } finally {
+          clearTimeout(timeout);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 350 * 2 ** attempt));
+      }
+    }),
+  );
+}
+
+// 本機與離線單檔保留內嵌模型，直接以 file:// 開啟也不需要發出網路請求。
 async function loadRailModel() {
   async function decompress(encoded) {
-    const bytes = Uint8Array.fromBase64
-      ? Uint8Array.fromBase64(encoded)
-      : Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    let parts;
+    if (encoded === null) {
+      parts = await loadGeometryParts();
+    } else {
+      const bytes = Uint8Array.fromBase64
+        ? Uint8Array.fromBase64(encoded)
+        : Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      parts = [bytes];
+    }
+    const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
