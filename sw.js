@@ -1,7 +1,7 @@
 // Use the registration scope, not the host root: GitHub project pages can
 // share their origin with unrelated sites and other copies of this viewer.
 const scope = self.registration.scope;
-const release = "build-e53951478f524158";
+const release = "build-1fdfd5106a151cee";
 const prefix = "rail-assembly:" + scope + ":";
 const cacheName = prefix + release;
 const index = new URL("index.html", scope).href;
@@ -72,9 +72,9 @@ async function cachePart(cache, url, bytes) {
 }
 
 async function cacheParts(cache, parts) {
-  await Promise.all(
-    [...parts].map(([url, size]) => cachePart(cache, url, size)),
-  );
+  // The viewer already preloads in parallel. Do not compete with it for a
+  // second full set of connections during service worker installation.
+  for (const [url, size] of parts) await cachePart(cache, url, size);
 }
 
 async function installShell() {
