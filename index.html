@@ -2428,6 +2428,73 @@ header #driveCab {
     left: 54%;
   }
 }
+#ride #quickView {
+  color: #d5f385;
+  border-color: #9aba66;
+  background: #193e43;
+  white-space: nowrap;
+}
+#ride #quickView:hover {
+  background: #285758;
+}
+#controller.monitor :is(#toggleLever, #touchPanel) {
+  display: none;
+}
+#ride #controller.monitor {
+  display: block;
+  width: auto;
+}
+#ride #controller.monitor #emergency {
+  min-width: 68px;
+}
+@media (max-width: 540px) {
+  #ride > .ridebar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  #ride #leave span,
+  #ride #look span {
+    display: none;
+  }
+  #ride #leave::after {
+    content: "返回";
+  }
+  #ride > .ridebar button {
+    min-width: 38px;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  #ride #guide {
+    min-width: 32px;
+    width: 32px;
+    border-radius: 8px;
+  }
+  #ride #station {
+    min-width: 0;
+    flex: 1;
+  }
+  #ride #cabView {
+    max-width: 24vw;
+  }
+}
+@media (max-width: 365px) {
+  #ride > .ridebar {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  #ride > .ridebar button {
+    font-size: 12px;
+    min-width: 33px;
+  }
+  #ride #guide {
+    min-width: 28px;
+    width: 28px;
+  }
+  #ride #walk {
+    flex-wrap: wrap;
+  }
+}
 
 </style>
 
@@ -2646,7 +2713,7 @@ header #driveCab {
     </main>
     <dialog id="ride" aria-label="雙節列車體驗">
       <div class="ridebar">
-        <button id="leave">回組立台</button>
+        <button id="leave" aria-label="回組立台"><span>回組立台</span></button>
         <select id="station" aria-label="車內位置">
           <option value="A">車頭駕駛台 A</option>
           <option value="salonA" selected>A 車客室</option>
@@ -2656,7 +2723,8 @@ header #driveCab {
           <option value="platform">月台</option>
           <option value="concourse">穿堂層</option>
         </select>
-        <button id="look">視角回正</button>
+        <button id="quickView" aria-keyshortcuts="C" title="切換駕駛與客室視角（C）">駕駛</button>
+        <button id="look" aria-label="視角回正"><span>視角</span>回正</button>
         <button id="journeyMenu">行程</button>
         <select id="cabView" aria-label="駕駛視角" hidden>
           <option value="seat">駕駛座</option>
@@ -2795,6 +2863,7 @@ header #driveCab {
     </dialog>
     <dialog id="instructions" aria-label="乘車與駕駛說明">
       <h2>乘車與駕駛</h2>
+      <p>按上方「客室／駕駛」、鍵盤 C 或手把十字鍵上，可在行進間切換視角。列車不會自動停車或接管，原來的段位和自動行車狀態會保留。乘客模式只能旁觀駕駛台。</p>
       <p>
         客室內可拖曳或用方向鍵環顧，按 V 回正。點按或長按「前進／後退」或用 W／S
         跟隨視角移動，A／D 橫移。轉身後可直達另一端的駕駛台。
@@ -2815,7 +2884,7 @@ header #driveCab {
         前窗與車外可展開「主控桿」。手把按 A 轉鑰匙、掀蓋或開關門，RB／LB 加減段，十字鍵下回 N，B 急停，Y 切換自動，X 鳴笛，右搖桿環顧，開始鍵暫停／繼續。故障依提示處理後按 R 復位。兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
       </p>
       <p>
-        列車到站停穩後，可在客室開啟車門、出月台，再由月台樓梯下到穿堂層。使用方向鍵環顧，用 W、A、S、D 或「前進／後退」移動。
+        車門開啟約 2.5 秒，關門前警示 1.5 秒，再用 3 秒關妥。等車門及月台門全開後，對準門口按住「前進」或用 W、A、S、D 可直接上下車。方塊乘客不會擋路；固定擋板與關閉的門不能穿過。停在門口或月台時，列車會等候。也可用「出月台／回車廂」快速移動。
       </p>
       <p><label><input type="checkbox" id="effects" checked /> 行駛與機械音效</label></p>
       <form method="dialog"><button class="primary">繼續體驗</button></form>
@@ -9472,6 +9541,30 @@ async function loadRailModel() {
 // Coordinates are in metres, Z up. Each car's nose points along local −X.
 const carOffset = 9.38;
 const carSign = (car) => (car === "A" ? 1 : -1);
+// Door geometry, platform gates, foot traffic and collision tests all use
+// the same six centres, even when the other cab leads the train.
+const saloonDoors = [-4.81, 0.36, 5.53];
+const doorCenters = ["A", "B"]
+  .flatMap((car) => saloonDoors.map((x) => (x - carOffset) * carSign(car)))
+  .sort((a, b) => a - b);
+function saloonDoorCenters() {
+  return doorCenters;
+}
+function doorsPassable(t) {
+  return (
+    t.station.arrived &&
+    !t.moving &&
+    t.controls.door === "left" &&
+    t.doorProgress === 1 &&
+    !t.doorWarning
+  );
+}
+function platformOffset(position) {
+  return Math.round(position / 500) * 500 - position;
+}
+function drivingEnd(t) {
+  return t.scenario === "passenger" ? t.assignedEnd : t.end;
+}
 const vec = (...v) => new THREE.Vector3(...v);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 function placeCar(group, car) {
@@ -9656,7 +9749,19 @@ function newJourney(options = {}) {
   const weather = options.weather ?? "clear";
   const grip = { rain: 0.84, fog: 0.93, cloudy: 0.98, clear: 1 };
   const runSeconds = Math.round(52 + 22 * (1 - (grip[weather] ?? 1)));
-  const dwellSeconds = passenger ? 10 : 8;
+  const openSeconds = 2.5,
+    warningSeconds = 1.5,
+    closeSeconds = 3;
+  const timeLeft = (dt, duration) => (dt - duration > 1e-9 ? dt - duration : 0);
+  const exchangeSeconds = passenger ? 13 : scenario === "service" ? 11 : 5;
+  // A driver gets a little time to operate the controls. The passenger
+  // programme dispatches automatically as soon as the doors are locked.
+  const dwellSeconds =
+    openSeconds +
+    exchangeSeconds +
+    warningSeconds +
+    closeSeconds +
+    (passenger ? 0 : 2);
   const desk = () => ({
     unlocked: false,
     turn: 0,
@@ -9675,9 +9780,11 @@ function newJourney(options = {}) {
     atp: options.atp ?? finite,
     atpActive: false,
     passengers: clamp(Math.round(options.passengers ?? 54), 0, 280),
-    exchangeSeconds: passenger ? 7 : 4,
+    exchangeSeconds,
     exchangeProgress: 0,
+    originServed: false,
     onPlatform: false,
+    inDoorway: false,
     service: null,
     history: [],
     finished: false,
@@ -9698,6 +9805,7 @@ function newJourney(options = {}) {
     paused: false,
     clock: 0,
     doorProgress: 0,
+    doorWarning: 0,
     doorSide: "closed",
     autoStop: null,
     leg: null,
@@ -9745,9 +9853,13 @@ function newJourney(options = {}) {
     get doorsLocked() {
       return (
         this.controls.door === "closed" &&
+        !this.doorWarning &&
         !this.doorProgress &&
         this.fault?.id !== "door"
       );
+    },
+    get doorwayBlocked() {
+      return this.inDoorway || this.onPlatform;
     },
     get platformSide() {
       return this.direction === 1 ? "right" : "left";
@@ -9760,6 +9872,8 @@ function newJourney(options = {}) {
       if (this.fault) return this.fault.title;
       if (this.atpActive) return "ATP 自動制動";
       if (!this.controls.power) return "主電源關閉";
+      if (this.inDoorway) return "請先離開車門通道";
+      if (this.onPlatform) return "請先回到車廂";
       if (this.service?.phase === "open") return "到站・請開啟月台側車門";
       if (this.service?.phase === "exchange") return "乘客上下車中";
       if (this.service?.phase === "close") return "請關閉車門";
@@ -9957,16 +10071,29 @@ function newJourney(options = {}) {
       if (side !== "platform" && side !== platform) return "非月台側，禁止開門";
       if (this.controls.door !== "closed") {
         if (this.fault?.id === "door") return this.fault.action;
+        if (this.doorProgress < 1) return "車門開啟中，請稍候";
         if (this.service?.phase === "exchange") return "乘客上下車中，請稍候";
+        if (this.inDoorway) return "請先離開車門通道";
         if (this.onPlatform) return "請先回到車廂";
         this.controls.door = "closed";
+        this.doorWarning = warningSeconds;
         if (this.service) this.service.phase = "locking";
-        return "車門關閉中";
+        return "即將關門，請勿靠近車門";
       }
+      if (this.doorWarning) return "即將關門，請勿靠近車門";
+      if (this.doorProgress && this.fault?.id !== "door") return "車門關閉中";
+      this.openDoors();
+      return (platform === "left" ? "左" : "右") + "側月台開門";
+    },
+    openDoors() {
+      this.doorWarning = 0;
       this.doorSide = this.controls.door = "left";
+      // A player can open the doors before the first run. Animate this
+      // exchange once without awarding a stop or starting the timetable.
+      if (!this.service && this.firstDeparture == null && !this.originServed)
+        this.service = { phase: "exchange", entry: null };
       if (this.service)
         this.service.phase = this.exchangeProgress === 1 ? "close" : "exchange";
-      return (platform === "left" ? "左" : "右") + "側月台開門";
     },
     resetFault() {
       if (!this.fault) return "目前無故障";
@@ -10062,38 +10189,32 @@ function newJourney(options = {}) {
         }
       }
     },
-    serviceDoors(dt, reduced) {
+    serviceDoors(dt) {
       const s = this.service;
-      const opening = this.controls.door !== "closed";
-      const travel = reduced ? 1 : dt / 1.25;
-      const fullyOpen = this.doorProgress === 1;
-      if (
-        s?.phase === "locking" &&
-        s.sensorTest &&
-        this.doorProgress - travel <= 0.3
-      ) {
-        s.sensorTest = false;
-        this.fault = {
-          id: "door",
-          title: "門鎖訊號異常",
-          action: "重新開門，等門全開後按復位",
-        };
-        this.doorProgress = 0.3;
+      // An obstruction cancels dispatch, even if the warning has ended.
+      // Do not count another passenger exchange when reopening the doors.
+      if (this.controls.door === "closed") {
+        if (!this.doorProgress || this.fault?.id === "door") return;
+        if (this.doorwayBlocked) this.openDoors();
       }
-      if (opening || this.fault?.id !== "door")
-        this.doorProgress = clamp(
-          this.doorProgress + (opening ? travel : -travel),
-          0,
-          1,
-        );
-      if (this.doorsLocked) this.doorSide = "closed";
-      if (!s) return;
-      if (s.phase === "exchange" && fullyOpen) {
-        this.exchangeProgress = Math.min(
-          1,
-          this.exchangeProgress + dt / this.exchangeSeconds,
-        );
-        if (this.exchangeProgress >= 1 - 1e-9) {
+      // Each phase consumes its own part of this time step. Carry any
+      // remainder forward; a slow frame must not skip a warning or add dwell.
+      if (this.controls.door !== "closed") {
+        const untilOpen = (1 - this.doorProgress) * openSeconds;
+        if (dt + 1e-9 < untilOpen) {
+          this.doorProgress += dt / openSeconds;
+          return;
+        }
+        this.doorProgress = 1;
+        dt = timeLeft(dt, untilOpen);
+        if (s?.phase === "exchange") {
+          const untilComplete =
+            (1 - this.exchangeProgress) * this.exchangeSeconds;
+          if (dt + 1e-9 < untilComplete) {
+            this.exchangeProgress += dt / this.exchangeSeconds;
+            return;
+          }
+          dt = timeLeft(dt, untilComplete);
           this.exchangeProgress = 1;
           s.phase = "close";
           const n = this.station.index;
@@ -10108,10 +10229,30 @@ function newJourney(options = {}) {
               );
           this.passengers += s.boarding - s.alighting;
         }
-      }
-      if (passenger && s.phase === "close" && !this.onPlatform)
+        if (!passenger || s?.phase !== "close" || this.doorwayBlocked) return;
         this.toggleDoors();
-      if (s.phase === "locking" && this.doorsLocked) {
+      }
+      if (dt + 1e-9 < this.doorWarning) {
+        this.doorWarning -= dt;
+        return;
+      }
+      dt = timeLeft(dt, this.doorWarning);
+      this.doorWarning = 0;
+      this.doorProgress = Math.max(0, this.doorProgress - dt / closeSeconds);
+      if (s?.sensorTest && this.doorProgress <= 0.3 + 1e-9) {
+        s.sensorTest = false;
+        this.fault = {
+          id: "door",
+          title: "門鎖訊號異常",
+          action: "重新開門，等門全開後按復位",
+        };
+        this.doorProgress = 0.3;
+        return;
+      }
+      if (this.doorProgress > 1e-9) return;
+      this.doorProgress = 0;
+      this.doorSide = "closed";
+      if (s?.phase === "locking") {
         if (s.entry)
           this.recordStop({
             ...s.entry,
@@ -10119,8 +10260,9 @@ function newJourney(options = {}) {
             alighting: s.alighting,
             passengers: this.passengers,
           });
+        else this.originServed = true;
         this.service = null;
-        if (passenger && !this.onPlatform) {
+        if (passenger && !this.doorwayBlocked) {
           if (this.finished) this.toggleDoors();
           else this.setLever(1);
         }
@@ -10136,12 +10278,20 @@ function newJourney(options = {}) {
       }
       // Advance the platform and timetable with the same substeps as the
       // train, including when no cab is occupied or the frame rate drops.
-      if (dt === 0 && reduced) this.serviceDoors(0, true);
-      for (let remaining = dt; remaining > 1e-9; remaining -= 0.02) {
-        const step = Math.min(remaining, 0.02);
+      for (let remaining = dt; remaining > 1e-9;) {
+        // End the step exactly at lock before the automatic train can
+        // depart. Reduced motion only affects the key and cover animations.
+        const toLock =
+          this.controls.door === "closed" && this.doorProgress
+            ? this.doorWarning + this.doorProgress * closeSeconds
+            : Infinity;
+        const step = Math.min(remaining, 0.02, toLock);
+        remaining -= step;
         this.clock += step;
-        this.serviceDoors(step, reduced);
+        const service = this.service;
         if (this.ready) this.integrate(step);
+        // A service opened by this step's arrival starts at the step's end.
+        if (this.service === service) this.serviceDoors(step);
       }
     },
     integrate(dt) {
@@ -10217,10 +10367,7 @@ function newJourney(options = {}) {
         (this.acceleration * 0.012 - this.pitch) * (1 - Math.exp(-dt * 5));
     },
   };
-  if (passenger) {
-    train.service = { phase: "open", entry: null };
-    train.toggleDoors();
-  }
+  if (passenger) train.toggleDoors();
   return train;
 }
 
@@ -11261,6 +11408,7 @@ const platformStairs = { left: -21, right: -14, back: -6.15, front: -3.75 };
 const platformBenches = [-7.5, 7.5, 17.5];
 const platformObstacles = [
   platformStairs,
+  { left: -13.46, right: -11.54, back: -4.39, front: -2.75 }, // lift lobby
   ...[
     ...platformColumns,
     ...platformSigns,
@@ -11280,9 +11428,10 @@ const platformObstacles = [
 
 // Sweep the whole step, not just its endpoint: one tap travels 0.85 m, farther
 // than the depth of a sign or column. After contact, slide along the free axis.
+const platformEdge = -2.08;
 function walkPlatform(x, y, nextX, nextY) {
-  nextX = clamp(nextX, -24, 24);
-  nextY = clamp(nextY, -6.25, -1.95);
+  nextX = clamp(nextX, -28, 28);
+  nextY = clamp(nextY, -6.25, platformEdge);
   for (let pass = 0; pass < 2; pass++) {
     const dx = nextX - x,
       dy = nextY - y;
@@ -11315,6 +11464,62 @@ function walkPlatform(x, y, nextX, nextY) {
     }
   }
   return [x, y];
+}
+
+// X stays train-relative through the door. Convert only the platform
+// collision checks to station coordinates (the train may be ±12 m off).
+// A tap moves 85 cm, so subdivide diagonals to avoid cutting past jambs.
+function walkBetweenCarAndPlatform(train, x, y, dx, dy, limit) {
+  const delta = platformOffset(train.position);
+  const open = doorsPassable(train);
+  const halfWidth = 0.5,
+    aisle = -0.42,
+    innerSill = -1.04;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.075));
+  dx /= steps;
+  dy /= steps;
+  for (let i = 0; i < steps; i++) {
+    const nextY = y + dy;
+    if (y <= platformEdge) {
+      const [px, py] = walkPlatform(x - delta, y, x - delta + dx, nextY);
+      x = px + delta;
+      y = py;
+      if (
+        open &&
+        nextY > platformEdge &&
+        saloonDoorCenters().some((cx) => Math.abs(x - cx) <= halfWidth)
+      )
+        y = nextY;
+      continue;
+    }
+    if (y >= aisle) {
+      x = clamp(x + dx, -limit, limit);
+      y = clamp(nextY, aisle, 0.42);
+      if (
+        nextY < aisle &&
+        saloonDoorCenters().some((cx) => Math.abs(x - cx) <= halfWidth)
+      )
+        y = nextY;
+      continue;
+    }
+    // Keep a shoulder clearance through the vehicle and platform doors.
+    // Travellers are intentionally not collision objects.
+    const centre = saloonDoorCenters().find(
+      (cx) => Math.abs(x - cx) <= halfWidth + 0.001,
+    );
+    if (centre == null) {
+      y = aisle;
+      continue;
+    }
+    x = clamp(x + dx, centre - halfWidth, centre + halfWidth);
+    y = open ? nextY : Math.max(innerSill, nextY);
+  }
+  return {
+    x,
+    y,
+    platform: y <= platformEdge,
+    inDoorway: y < innerSill && y > platformEdge,
+  };
 }
 
 function buildRoute(scene, kit, blocks, uniforms) {
@@ -12570,239 +12775,512 @@ function buildTraffic(scene, blocks, uniforms, kit, skyUniforms, sampleSky) {
 
 </script>
 <script>
-// Use the same six door centres as the saloon, in world metres. Only a
-// representative subset of the load is modelled; physics uses the full count.
-function buildTransit(scene, kit) {
-  const platform = scene.userData.platform;
-  const doors = ["A", "B"]
-    .flatMap((car) => saloonDoors.map((d) => (d - carOffset) * carSign(car)))
-    .sort((a, b) => a - b);
-  const barriers = new THREE.Group();
-  platform.add(barriers);
-  const rack = kit.batch(barriers, false);
+// The station edge stays fixed in station coordinates. Only cut six apertures
+// when a train berths, then latch that registration until the next station.
+// Cells outside those openings keep the same positions even for a ±12 m stop.
+const screenHalfOpening = 0.823;
+function platformScreenSpans(doors, offset) {
+  const spans = [];
+  let edge = -31;
+  for (const centre of doors) {
+    spans.push([edge, centre + offset - screenHalfOpening]);
+    edge = centre + offset + screenHalfOpening;
+  }
+  spans.push([edge, 31]);
+  return spans;
+}
+
+function buildPlatformScreens(platform, kit, doors) {
+  const rail = new THREE.Group();
+  rail.name = "Platform screen";
+  platform.add(rail);
   const glass = new THREE.MeshStandardMaterial({
     transparent: true,
-    opacity: 0.34,
-    roughness: 0.14,
-    metalness: 0.2,
+    opacity: 0.31,
+    roughness: 0.18,
+    metalness: 0.21,
     depthWrite: false,
   });
-  const panels = [];
-  for (const x of doors) {
-    for (const s of [-1, 1]) {
-      rack.put(0x36555c, x + s * 1.56, -1.81, 2.19, 0.12, 0.13, 1.32);
-      rack.put(0xb6ccd0, x + s * 1.19, -1.82, 1.89, 0.68, 0.12, 0.71);
-      rack.put(0x16706e, x + s * 1.19, -1.82, 2.22, 0.68, 0.13, 0.11);
-      rack.put(0xffd565, x + s * 1.19, -1.82, 2.28, 0.68, 0.13, 0.022);
+  const metal = new THREE.MeshStandardMaterial({
+    roughness: 0.44,
+    metalness: 0.36,
+  });
+  const slab = new THREE.BoxGeometry();
+  const fixed = new THREE.InstancedMesh(slab, metal, 160);
+  const panes = new THREE.InstancedMesh(slab, glass, doors.length + 1);
+  fixed.name = "Fixed screen mullions";
+  panes.name = "Fixed screen glass";
+  rail.add(fixed, panes);
+  const tile = new THREE.Object3D(),
+    tint = new THREE.Color();
+  function fit(mesh, color, x, y, z, w, d, h) {
+    tile.position.set(x, y, z);
+    tile.scale.set(w, d, h);
+    tile.updateMatrix();
+    mesh.setMatrixAt(mesh.count, tile.matrix);
+    mesh.setColorAt(mesh.count++, tint.setHex(color));
+  }
+  function align(offset) {
+    fixed.count = panes.count = 0;
+    for (const [left, right] of platformScreenSpans(doors, offset)) {
+      const x = (left + right) / 2,
+        width = right - left;
+      fit(panes, 0x98d0d4, x, -1.843, 2.36, width, 0.035, 0.908);
+      fit(fixed, 0x405760, x, -1.843, 1.611, width, 0.097, 0.153);
+      fit(fixed, 0xbfcdd0, x, -1.843, 1.802, width, 0.084, 0.245);
+      fit(fixed, 0x257976, x, -1.843, 1.934, width, 0.094, 0.055);
+      fit(fixed, 0x0b777c, x, -1.843, 2.495, width, 0.05, 0.071);
+      fit(fixed, 0xe1ba55, x, -1.843, 2.549, width, 0.051, 0.019);
+      fit(fixed, 0x35505a, x, -1.843, 2.809, width, 0.108, 0.089);
+      fit(fixed, 0xb2c2c5, x, -1.843, 2.864, width, 0.115, 0.028);
+      for (const jamb of [left + 0.055, right - 0.055]) {
+        fit(fixed, 0x33505b, jamb, -1.843, 2.197, 0.11, 0.123, 1.328);
+        fit(fixed, 0xffce62, jamb, -1.843, 2.683, 0.111, 0.132, 0.083);
+      }
+      // Stationary 1.55 m glazing bays. Keep each end post flush with its
+      // jamb instead of stretching all the mullions to follow the train.
+      for (let n = -19; n <= 19; n++) {
+        const post = n * 1.55;
+        if (post - left < 0.23 || right - post < 0.23) continue;
+        fit(fixed, 0x708889, post, -1.843, 2.36, 0.065, 0.078, 0.906);
+      }
+    }
+    for (const mesh of [fixed, panes]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
     }
   }
-  rack.finish();
-  // Each sliding leaf set is a single transform, not a mesh per fitting.
-  for (const s of [-1, 1]) {
-    const panel = new THREE.Group();
-    const set = kit.batch(panel, false);
-    for (const x of doors) {
-      const a = x + s * 0.406;
-      set.put(
-        0x79c3c6,
-        a,
-        -1.73,
-        2.22,
-        0.805,
-        0.037,
-        1.24,
-        0,
-        undefined,
-        glass,
+
+  const leaves = [];
+  for (const sign of [-1, 1]) {
+    const leaf = new THREE.Group();
+    leaf.name = sign < 0 ? "Screen left" : "Screen right";
+    const { put, finish } = kit.batch(leaf, false);
+    for (const centre of doors) {
+      const w = screenHalfOpening,
+        x = centre + (sign * w) / 2;
+      put(0x92ced2, x, -1.738, 2.351, w, 0.029, 0.975, 0, undefined, glass);
+      put(0x536a72, x, -1.738, 1.603, w, 0.073, 0.133);
+      put(0xc6d1d3, x, -1.738, 1.778, w, 0.059, 0.237);
+      put(0x217878, x, -1.738, 1.925, w, 0.063, 0.062);
+      put(0x247d7e, x, -1.738, 2.495, w, 0.048, 0.071);
+      put(0xffcd55, x, -1.738, 2.549, w, 0.052, 0.019);
+      put(0x506a72, x, -1.738, 2.812, w, 0.074, 0.096);
+      put(0x283942, centre + sign * 0.019, -1.738, 2.201, 0.038, 0.08, 1.335);
+      put(
+        0x617780,
+        centre + sign * (w - 0.014),
+        -1.738,
+        2.352,
+        0.028,
+        0.06,
+        0.904,
       );
-      for (const z of [1.65, 2.79])
-        set.put(0x82989b, a, -1.73, z, 0.81, 0.06, 0.107);
-      set.put(0x0c8789, a, -1.73, 2.55, 0.81, 0.055, 0.065);
-      set.put(0x374349, x + s * 0.03, -1.73, 2.21, 0.054, 0.06, 1.24);
-      set.put(
+      put(
         0xffc447,
-        x + s * 0.106,
-        -1.73,
-        2.57,
-        0.105,
-        0.065,
-        0.11,
+        centre + sign * 0.097,
+        -1.738,
+        2.63,
+        0.094,
+        0.066,
+        0.102,
         0,
         undefined,
         kit.glow,
       );
     }
-    set.finish();
-    barriers.add(panel);
-    panels.push([s, panel]);
+    finish();
+    rail.add(leaf);
+    leaves.push([sign, leaf]);
   }
 
-  // A single instanced draw for walkers. Local +Y is forward. Swing paired
-  // legs about the hips and counter-swing the arms as they cross the sill.
+  let station, alignment;
+  return (t, delta) => {
+    const index = Math.round(t.position / 500);
+    const arrived = t.station.arrived && Math.abs(delta) <= 12;
+    const next = arrived ? -delta : index === station ? alignment : 0;
+    if (next !== alignment) {
+      alignment = next;
+      align(next);
+    }
+    station = index;
+    const side = t.doorSide ?? t.controls.door;
+    const progress =
+      arrived && (side === "left" || side === "both") ? t.doorProgress : 0;
+    // Same plug and slide timing as the physical vehicle doors.
+    const u = clamp((progress - 0.13) / 0.87, 0, 1);
+    const slide = screenHalfOpening * u * u * (3 - 2 * u);
+    for (const [sign, leaf] of leaves)
+      leaf.position.x = alignment + sign * slide;
+    return alignment;
+  };
+}
+
+// A single instanced cube mesh carries every passenger. Characters have their
+// own palette, hairstyle and outfit; their feet and wrists follow joint pivots.
+// They are visual only: neither the player sweep nor picking uses this mesh.
+function buildTransitCrowd(scene, doors) {
   const people = new THREE.InstancedMesh(
-    kit.ball,
-    new THREE.MeshStandardMaterial({ roughness: 0.9 }),
-    24 * 27,
+    new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial({ roughness: 0.84 }),
+    doors.length * 4 * 72,
   );
+  people.name = "Block passengers";
   people.frustumCulled = false;
+  people.raycast = () => {};
   scene.add(people);
-  const bone = new THREE.Object3D(),
+  const root = new THREE.Object3D(),
+    bone = new THREE.Object3D(),
+    box = new THREE.Object3D();
+  const frame = new THREE.Matrix4(),
+    matrix = new THREE.Matrix4(),
     tint = new THREE.Color();
   const coats = [
-    0x176f73, 0xc97145, 0x294361, 0x917790, 0x9b3548, 0x798845, 0x4985af,
-    0xe7c488,
+    0x147470, 0xb5643f, 0x354a72, 0x9e75a7, 0xb03f51, 0x728242, 0x437da8,
+    0xe5b145, 0x3f5d63, 0xb38772, 0x5e617d,
   ];
-  const skins = [0xbc8768, 0xeab18a, 0xe6bb9f, 0x915e44];
-  let cursor = 0;
-  function walker(id, x, y, facing, step, clock) {
-    const skin = skins[id % 4],
-      pants = id % 3 ? 0x2d3442 : 0x665c50,
-      coat = coats[id % coats.length],
-      hair = id % 3 ? 0x242329 : 0x433323;
-    const height = 0.95 + ((id * 13) % 7) * 0.016;
-    const angle = step * Math.sin(clock * 9 + id) * 0.48;
-    const bounce = Math.abs(angle) * 0.06;
-    const lean = 0.018 * Math.sin(clock * 1.75 + id);
-    function part(color, dx, dy, z, w, d, h, rot = 0) {
-      bone.position.set(x + dx, y + facing * dy, 1.54 + z * height);
-      bone.scale.set(w, d, h * height);
-      bone.rotation.x = facing * rot;
-      bone.updateMatrix();
-      people.setMatrixAt(cursor, bone.matrix);
-      people.setColorAt(cursor++, tint.setHex(color));
+  const accents = [0xf7cf69, 0x97cccb, 0xe4ba8e, 0xf2dacb, 0xf4eded, 0xb5e3e1];
+  const skins = [0xc5865d, 0xf2b58a, 0xe6b694, 0x976249, 0xd99d76];
+  const hairs = [
+    0x292534, 0x493126, 0x2b2726, 0x704a35, 0x282832, 0x514943, 0x342429,
+  ];
+  const pants = [0x364355, 0x544743, 0x363441, 0x365377, 0x4f5854];
+  const sides = [-1, 1];
+  let count = 0;
+
+  function transitRole(id) {
+    const role =
+      id % 29 === 0 ? "crew" : id % 23 === 0 ? "station" : "passenger";
+    if (role === "crew")
+      return {
+        role,
+        coat: 0x26384c,
+        cloth: 0xb84d47,
+        denim: 0x28313d,
+      };
+    if (role === "station")
+      return {
+        role,
+        coat: 0x26384c,
+        cloth: 0xf3bd32,
+        denim: 0x29343e,
+      };
+    return {
+      role,
+      coat: coats[id % coats.length],
+      cloth: accents[(id * 7 + 1) % accents.length],
+      denim: pants[(id * 3 + 1) % pants.length],
+    };
+  }
+
+  // The active frame is either the pelvis, jacket or independently turned head.
+  function pivot(y, z, yaw = 0, pitch = 0) {
+    bone.position.set(0, y, z);
+    bone.rotation.set(pitch, 0, yaw, "ZXY");
+    bone.updateMatrix();
+    frame.multiplyMatrices(root.matrix, bone.matrix);
+  }
+  function part(color, x, y, z, w, d, h, angle = 0) {
+    box.position.set(x, y, z);
+    box.rotation.x = angle;
+    box.scale.set(w, d, h);
+    box.updateMatrix();
+    people.setMatrixAt(count, matrix.multiplyMatrices(frame, box.matrix));
+    people.setColorAt(count++, tint.setHex(color));
+  }
+  function walker(id, x, y, facing, motion, clock, camera, light) {
+    const eye = camera.position;
+    const d2 = (eye.x - x) ** 2 + (eye.y - y) ** 2;
+    // The player can walk straight through a crowd. Omit the entire nearby
+    // figure, not just the face, before it fills a first-person view.
+    if (d2 < 0.79 ** 2 && eye.z > 1.18 && eye.z < 3.93) return;
+    if (d2 > (light ? 41 ** 2 : 75 ** 2)) return;
+    const detail = d2 < (light ? 6.5 ** 2 : 12 ** 2);
+    const skin = skins[id % skins.length],
+      hair = hairs[id % hairs.length];
+    const character = transitRole(id);
+    const role = character.role,
+      coat = character.coat,
+      cloth = character.cloth,
+      denim = character.denim;
+    const style = id % 6;
+    const idle = Math.sin(clock * 1.73 + id * 1.32);
+    const cycle = clock * 7.65 + id * 2.61;
+    const stride = Math.sin(cycle) * motion;
+    const hip = 0.808 - motion * (0.027 + 0.013 * Math.abs(stride));
+    const chest = hip + 0.004 * idle;
+    const height = 0.932 + ((id * 13) % 9) * 0.014;
+    const width = 0.93 + ((id * 3) % 7) * 0.019;
+    root.position.set(x, y, 1.535);
+    root.rotation.z =
+      (facing < 0 ? Math.PI : 0) + 0.11 * Math.sin(id * 1.83) * (1 - motion);
+    root.scale.set(width, width, height);
+    root.updateMatrix();
+
+    pivot(0, chest, stride * 0.064);
+    part(denim, 0, 0, 0.032, 0.362, 0.258, 0.126);
+    part(coat, 0, 0, 0.324, 0.391, 0.269, 0.522);
+    part(cloth, 0, 0.137, 0.347, 0.107, 0.016, 0.464);
+    part(skin, 0, 0, 0.608, 0.149, 0.154, 0.128);
+    if (detail) {
+      part(0x31383e, 0, 0, 0.065, 0.394, 0.274, 0.035);
+      part(0xc1ad80, 0, 0.144, 0.064, 0.056, 0.018, 0.033);
+      for (const s of sides) {
+        part(coat, s * 0.072, 0.148, 0.409, 0.04, 0.017, 0.329);
+        part(0xf2e8d3, s * 0.054, 0.153, 0.56, 0.064, 0.017, 0.048);
+      }
+      if (style === 2) {
+        part(0x942e43, 0, 0.155, 0.417, 0.036, 0.014, 0.276);
+        part(0x682d37, 0, 0.163, 0.536, 0.05, 0.017, 0.048);
+      } else {
+        part(0xeff2eb, -0.129, 0.146, 0.395, 0.082, 0.019, 0.056);
+        part(coat, -0.129, 0.157, 0.396, 0.049, 0.008, 0.014);
+      }
     }
-    part(pants, 0, 0, 0.85 + bounce, 0.36, 0.275, 0.32);
-    part(coat, 0, lean, 1.15 + bounce, 0.41, 0.297, 0.69, -lean);
-    part(skin, 0, lean, 1.46 + bounce, 0.125, 0.138, 0.18);
-    part(skin, 0, lean + 0.013, 1.59 + bounce, 0.215, 0.226, 0.277);
-    part(skin, 0, lean + 0.122, 1.564 + bounce, 0.034, 0.034, 0.041);
-    part(0x834938, 0, lean + 0.114, 1.534 + bounce, 0.044, 0.008, 0.008);
-    part(hair, 0, lean - 0.024, 1.658 + bounce, 0.242, 0.249, 0.205);
-    part(
-      hair,
-      0,
-      lean - 0.083,
-      1.565 + bounce,
-      0.209,
-      0.106,
-      id % 3 ? 0.133 : 0.36,
+    if (style === 0 || style === 4) {
+      part(0x35465a, 0, -0.197, 0.307, 0.326, 0.159, 0.426);
+      part(0x475c6d, 0, -0.288, 0.225, 0.259, 0.041, 0.163);
+      part(cloth, 0, -0.313, 0.272, 0.205, 0.012, 0.021);
+      for (const s of sides)
+        part(0x374754, s * 0.14, 0.137, 0.35, 0.043, 0.035, 0.472);
+    } else if (style === 1) {
+      part(cloth, 0, 0, 0.587, 0.361, 0.321, 0.094);
+      part(cloth, 0.097, 0.166, 0.418, 0.099, 0.035, 0.288);
+      part(0x2b5358, 0.097, 0.187, 0.321, 0.099, 0.01, 0.028);
+    } else if (style === 5) {
+      part(0x7c4838, 0.099, 0.177, 0.092, 0.23, 0.093, 0.171);
+      part(0xb8774e, 0.099, 0.228, 0.122, 0.211, 0.015, 0.08);
+      if (detail)
+        for (let j = 0; j < 7; j++)
+          part(
+            0x865442,
+            -0.131 + j * 0.035,
+            0.156,
+            0.554 - j * 0.061,
+            0.046,
+            0.018,
+            0.069,
+          );
+    }
+    if (role === "station") {
+      part(0xf3bd32, 0, 0.169, 0.31, 0.421, 0.019, 0.43);
+      part(0xf5f1dc, 0, 0.181, 0.32, 0.334, 0.011, 0.026);
+      part(0xf5f1dc, 0, 0.181, 0.302, 0.334, 0.011, 0.026);
+    } else if (role === "crew") {
+      part(cloth, 0, 0.177, 0.31, 0.09, 0.019, 0.041);
+      part(0xf5f1dc, 0, 0.189, 0.31, 0.047, 0.012, 0.024);
+    }
+
+    const nod = 0.028 * idle - 0.045 * motion;
+    pivot(
+      0.007,
+      chest + 0.791,
+      0.17 * Math.sin(clock * 0.79 + id) * (1 - motion * 0.8),
+      nod,
     );
-    if (id % 3 === 1)
-      part(0x394952, 0, lean - 0.157, 1.16 + bounce, 0.31, 0.162, 0.425, 0.13);
-    for (const s of [-1, 1]) {
+    part(skin, 0, 0, 0, 0.301, 0.287, 0.302);
+    part(hair, 0, -0.01, 0.148, 0.337, 0.325, 0.089);
+    part(hair, 0, -0.136, 0.035, 0.329, 0.077, style === 1 ? 0.41 : 0.209);
+    if (role === "crew") part(coat, 0, -0.012, 0.166, 0.365, 0.352, 0.088);
+    else if (role === "station")
+      part(0xf3bd32, 0, -0.012, 0.166, 0.365, 0.352, 0.088);
+    for (const s of sides) {
+      part(hair, s * 0.146, -0.017, 0.067, 0.04, 0.217, 0.127);
+      part(skin, s * 0.158, 0.014, -0.019, 0.035, 0.068, 0.07);
+    }
+    if (style === 4) {
+      part(coat, 0, 0, 0.19, 0.352, 0.343, 0.094);
+      part(cloth, 0, 0.176, 0.159, 0.337, 0.105, 0.025);
+      part(0xfff8da, 0, 0.176, 0.203, 0.074, 0.015, 0.047);
+    } else {
+      const side = id % 2 ? 1 : -1;
+      part(hair, 0.08 * side, 0.135, 0.106, 0.157, 0.051, 0.073);
+      part(hair, -0.03 * side, 0.145, 0.12, 0.078, 0.033, 0.055);
+      if (style === 3) {
+        part(hair, 0, -0.2, 0.113, 0.155, 0.132, 0.172);
+        part(cloth, 0, -0.16, 0.132, 0.18, 0.033, 0.078);
+      }
+    }
+    if (detail) {
+      const blink = (clock + id * 0.817) % 4.7 < 0.112;
+      for (const s of sides) {
+        const ex = s * 0.066;
+        part(hair, ex, 0.15, 0.052, 0.055, 0.013, 0.012);
+        if (!blink) part(0xfff9e7, ex, 0.15, 0.008, 0.053, 0.014, 0.039);
+        part(
+          0x282634,
+          ex - s * 0.004,
+          0.161,
+          0.006,
+          0.029,
+          0.011,
+          blink ? 0.008 : 0.042,
+        );
+        if (!blink)
+          part(0xfff8ed, ex + 0.003, 0.169, 0.017, 0.009, 0.005, 0.01);
+        if (style === 2 || style === 5) {
+          for (const a of sides) {
+            part(0x2c3339, ex + a * 0.045, 0.176, 0.008, 0.009, 0.01, 0.072);
+            part(0x2c3339, ex, 0.176, 0.008 + a * 0.032, 0.09, 0.01, 0.009);
+          }
+        }
+      }
+      if (style === 2 || style === 5)
+        part(0x2c3339, 0, 0.176, 0.019, 0.049, 0.01, 0.01);
+      part(skin, 0, 0.157, -0.036, 0.034, 0.033, 0.036);
+      part(0x83483b, 0, 0.15, -0.089, 0.066, 0.011, 0.012);
+    }
+
+    pivot(0, 0);
+    for (const sign of sides) {
+      // Two equal leg links meet at the knee. The planted foot stays level;
+      // only the returning foot lifts during the swing half of each stride.
+      const footY = sign * stride * 0.194;
+      const ankle =
+        0.115 + 0.105 * motion * Math.max(0, sign * Math.cos(cycle));
+      const reach = Math.hypot(footY, hip - ankle);
+      const axis = Math.atan2(footY, hip - ankle);
+      const flex = Math.acos(clamp(reach / 0.695, 0, 1));
+      const knee = hip - 0.3475 * Math.cos(axis + flex);
+      const kneeY = 0.3475 * Math.sin(axis + flex);
+      const leg = sign * 0.094;
       part(
-        0x261d1a,
-        s * 0.041,
-        lean + 0.117,
-        1.598 + bounce,
-        0.015,
-        0.012,
-        0.016,
+        denim,
+        leg,
+        kneeY / 2,
+        (hip + knee) / 2,
+        0.17,
+        0.197,
+        0.37,
+        axis + flex,
       );
-      part(hair, s * 0.041, lean + 0.113, 1.621 + bounce, 0.037, 0.01, 0.009);
-      part(skin, s * 0.105, lean + 0.006, 1.574 + bounce, 0.04, 0.042, 0.063);
-      const a = angle * s,
-        arm = a * 0.75 + s * 0.065;
       part(
-        pants,
-        s * 0.094,
-        Math.sin(a) * 0.21,
-        0.65 + bounce,
-        0.165,
-        0.192,
-        0.505,
-        a,
-      );
-      part(
-        pants,
-        s * 0.099,
-        Math.sin(a) * 0.59,
-        0.286 + bounce,
-        0.14,
-        0.159,
-        0.487,
-        a,
-      );
-      part(
-        0x202634,
-        s * 0.099,
-        Math.sin(a) * 0.76 + 0.04,
-        0.065 + bounce,
+        denim,
+        leg,
+        (kneeY + footY) / 2,
+        (knee + ankle) / 2,
         0.157,
-        0.278,
-        0.122,
-        a * 0.33,
+        0.168,
+        0.364,
+        axis - flex,
       );
+      part(0x252f3b, leg, footY + 0.036, ankle - 0.041, 0.167, 0.262, 0.103);
+      if (detail)
+        part(0xe3dece, leg, footY + 0.036, ankle - 0.098, 0.173, 0.268, 0.029);
+      const upper = 0.046 - sign * stride * 0.38 + idle * 0.031;
+      const lower = upper + 0.126 + 0.18 * motion;
+      const shoulder = chest + 0.512,
+        arm = sign * 0.259;
+      const elbowY = 0.258 * Math.sin(upper),
+        elbow = shoulder - 0.258 * Math.cos(upper);
+      const wristY = elbowY + 0.211 * Math.sin(lower),
+        wrist = elbow - 0.211 * Math.cos(lower);
       part(
         coat,
-        s * 0.216,
-        lean - Math.sin(arm) * 0.16,
-        1.172 + bounce,
-        0.127,
-        0.156,
-        0.406,
-        -arm,
+        arm,
+        elbowY / 2,
+        (shoulder + elbow) / 2,
+        0.124,
+        0.179,
+        0.307,
+        upper,
       );
       part(
+        id % 3 === 0 ? skin : coat,
+        arm,
+        (elbowY + wristY) / 2,
+        (elbow + wrist) / 2,
+        0.112,
+        0.143,
+        0.24,
+        lower,
+      );
+      if (detail && id % 3)
+        part(cloth, arm, wristY, wrist, 0.118, 0.149, 0.041, lower);
+      part(
         skin,
-        s * 0.22,
-        lean - Math.sin(arm) * 0.445,
-        0.898 + bounce,
-        0.093,
-        0.102,
-        0.282,
-        -arm,
+        arm,
+        wristY + 0.061 * Math.sin(lower),
+        wrist - 0.061 * Math.cos(lower),
+        0.106,
+        0.125,
+        0.117,
+        lower,
       );
     }
   }
-  function crowd(t, location, view, delta) {
-    people.visible = location !== "concourse" && !(t.end && view !== "outside");
+
+  return (t, camera, location, view, delta, alignment) => {
+    const saloon =
+      view === "saloon" ||
+      location === "salonA" ||
+      location === "salonB" ||
+      location === "link";
+    people.visible =
+      location !== "concourse" &&
+      (saloon || location === "platform" || view === "outside");
     if (!people.visible) return;
-    cursor = 0;
-    const time = reducedMotion.matches ? 0 : t.clock;
-    const p = t.exchangeProgress;
+    count = 0;
+    const reduced = reducedMotion.matches;
+    const time = reduced ? 0 : t.clock;
     const exchanging = !!t.service && t.service.phase !== "open";
-    const alight = exchanging ? Math.min(1, 2 * p) : 0;
+    const alight = exchanging ? Math.min(1, t.exchangeProgress * 2) : 0;
+    const terminal = t.service?.entry?.terminal || t.finished;
     const board =
-      exchanging && !t.service?.entry?.terminal ? Math.max(0, p * 2 - 1) : 0;
+      exchanging && !terminal ? Math.max(0, t.exchangeProgress * 2 - 1) : 0;
+    const departed = t.exchangeProgress === 1 && !t.leg && !t.service;
+    const exchanges = t.served + (t.originServed ? 1 : 0);
+    const lane = exchanges % 2 ? 1 : -1;
+    const onTrain = view !== "outside" && t.passengers > 0;
+    const queueOffset = delta + alignment;
+    function person(id, x, y, direction, progress = 0) {
+      // Keep the waiting rows clear of the stairwell and lift enclosure.
+      if (y < -2.45 && Math.abs(x - delta + 12.5) < 1.34) y = -2.31;
+      const motion =
+        !reduced && progress > 0 && progress < 1
+          ? Math.min(1, progress * 8, (1 - progress) * 8)
+          : 0;
+      walker(id, x, y, direction, motion, time, camera, t.lowPower);
+    }
     for (let i = 0; i < doors.length; i++) {
-      const x = doors[i];
-      // People keep their appearance between stops. Alternate sides so the
-      // last boarder's position is also the next alighting position.
-      const id = i + t.served * 4 + 140000;
-      const lane = t.served % 2 ? 1 : -1;
-      const departed = t.result && !t.result.missed && !t.leg && !t.service;
-      const motion = reducedMotion.matches ? 0 : 1;
-      const showCar = view !== "outside" && t.passengers > 0;
-      if (showCar && !t.lowPower)
-        walker(i + 11, x + (i % 2 ? 0.65 : -0.65), 0.55, -1, 0, time);
-      if (showCar || alight > 0)
-        walker(
+      const x = doors[i],
+        id = i + exchanges * 4 + 140000;
+      if (onTrain && !t.lowPower)
+        person(i + 11, x + (i % 2 ? 0.65 : -0.65), 0.55, -1);
+      // The next boarder becomes the next alighting passenger. The opposite
+      // lane stays clear while the two streams cross the threshold in turn.
+      if (onTrain || alight > 0)
+        person(
           id,
           x + lane * (0.29 + alight * 0.22),
           -0.53 - alight * 2.91,
           departed ? 1 : -1,
-          alight > 0 && alight < 1 ? motion : 0,
-          time,
+          alight,
         );
-      if (departed) walker(id - 4, x - lane * 0.51, -3.44, -1, 0, time);
-      if (Math.abs(delta) < 75 && !t.finished && !departed) {
-        const align = t.station.arrived ? 0 : delta;
-        walker(
+      if (departed) person(id - 4, x + queueOffset - lane * 0.51, -3.44, -1);
+      if (Math.abs(delta) < 75 && !terminal && !departed) {
+        person(
           id + 4,
-          x + align - lane * (0.64 - 0.35 * board),
-          -2.97 + board * 2.45,
+          x + queueOffset - lane * (0.55 - 0.26 * board),
+          -3.04 + board * 2.51,
           1,
-          board > 0 && board < 1 ? motion : 0,
-          time,
+          board,
         );
-        if (!t.lowPower) walker(id + 12, x + align + 1.21, -3.68, 1, 0, time);
+        if (!t.lowPower) person(id + 12, x + queueOffset + 1.23, -3.32, 1);
       }
     }
-    people.count = cursor;
+    people.count = count;
     people.instanceMatrix.needsUpdate = true;
     if (people.instanceColor) people.instanceColor.needsUpdate = true;
-  }
+  };
+}
+
+function buildTransit(scene, kit) {
+  const platform = scene.userData.platform;
+  const doors = saloonDoorCenters();
+  const screens = buildPlatformScreens(platform, kit, doors);
+  const crowd = buildTransitCrowd(scene, doors);
 
   // Shared platform / concourse furniture. The lift doors conceal the level
   // change; the escalator follows the existing open stairwell, not the slab.
@@ -12908,12 +13386,13 @@ function buildTransit(scene, kit) {
     escalator.add(tread);
   }
   return (t, camera, location, view, trip) => {
-    const delta = Math.round(t.position / 500) * 500 - t.position;
-    barriers.position.x = t.station.arrived ? -delta : 0;
-    const slide = clamp((t.doorProgress - 0.13) / 0.87, 0, 1);
-    for (const [s, panel] of panels)
-      panel.position.x = s * 0.805 * slide * slide * (3 - 2 * slide);
-    crowd(t, location, view, delta);
+    const delta = platformOffset(t.position);
+    const alignment = screens(t, delta);
+    const arrival = moveTransfer(t, camera, trip, delta);
+    crowd(t, camera, location, view, delta, alignment);
+    return arrival;
+  };
+  function moveTransfer(t, camera, trip, delta) {
     const id = trip?.id,
       down = trip?.from === "platform",
       lift = id === "elevator",
@@ -12973,7 +13452,7 @@ function buildTransit(scene, kit) {
         };
     }
     return null;
-  };
+  }
 }
 
 </script>
@@ -12981,7 +13460,6 @@ function buildTransit(scene, kit) {
 // Shared by the ceiling diffusers, their reflections and the cabin lining.
 // Do not dim the sun or the station when the driver switches off the saloon.
 const saloonLights = { value: 0 };
-const saloonDoors = [-4.81, 0.36, 5.53];
 
 // Local strip-light and window reflections supplement the distant sky map.
 // Evaluate at the reflected ray's intersection so highlights slide as you turn.
@@ -13091,9 +13569,10 @@ function rideFixtures(blocks) {
   for (const b of blocks) {
     if (![19, 40, 41].includes(b.g)) continue;
     if (b.g === 40 && [3, 6].includes(b.p)) {
-      // A hanging strap must not pass through a post at the same pitch.
+      // Leave headroom across doorways and keep straps clear of posts.
       const x = (b.box.min.x + b.box.max.x) / 2;
       if (
+        saloonDoors.some((center) => Math.abs(x - center) < 0.64) ||
         [-6.51, -5.83, -3.76, -0.69, 1.47, 4.47, 6.59, 8.19].some(
           (p) => Math.abs(p - x) < 0.119,
         )
@@ -13415,6 +13894,7 @@ function passengerDoors(scene, kit, glass) {
           : "下一站";
       let info = bank.side < 0 ? "本側開門" : "對側開門";
       if (jammed) info = "車門檢查中";
+      else if (active && train.doorWarning > 0) info = "即將關門・請勿靠近";
       else if (moving)
         info = train.controls.door === "closed" ? "關門中・請勿靠近" : "開門中";
       else if (t === 1) info = "本側開門・小心間隙";
@@ -13426,7 +13906,13 @@ function passengerDoors(scene, kit, glass) {
       if (label === bank.lastLabel) continue;
       bank.lastLabel = label;
       bank.indicator.color.set(
-        jammed ? 0xff3018 : moving ? 0xff732d : t === 1 ? 0x66f89c : 0x846341,
+        jammed || (active && train.doorWarning > 0)
+          ? 0xff3018
+          : moving
+            ? 0xff732d
+            : t === 1
+              ? 0x66f89c
+              : 0x846341,
       );
       const { ctx, map } = bank.led,
         { width: w, height: h } = ctx.canvas;
@@ -13438,7 +13924,8 @@ function passengerDoors(scene, kit, glass) {
       ctx.fillText(title, 28, h / 2, 200);
       ctx.font = "bold 64px monospace";
       ctx.fillText(station.name, 262, h / 2, 255);
-      ctx.fillStyle = moving || jammed ? "#ff8961" : "#ffcf68";
+      ctx.fillStyle =
+        moving || jammed || train.doorWarning > 0 ? "#ff8961" : "#ffcf68";
       ctx.font = "bold 48px monospace";
       ctx.textAlign = "right";
       ctx.fillText(info, w - 71, h / 2, 410);
@@ -14227,7 +14714,7 @@ function buildWindscreen(shell, kit, glass, car) {
   let started;
   shell.userData.updateWindscreen = (train) => {
     const controls = train.controls;
-    const powered = train.end === car && controls.power;
+    const powered = drivingEnd(train) === car && controls.power;
     const sweep = powered && controls.wiper;
     if (sweep) started ??= train.clock;
     else started = undefined;
@@ -15143,7 +15630,7 @@ function buildDesk(shell, kit, car) {
   let lastControls = "";
   function update(train, hand) {
     const c = train[car],
-      active = train.end === car,
+      active = drivingEnd(train) === car,
       notch = active ? train.notch : 0;
     key.rotation.z = ((hand?.turn ?? c.turn) * Math.PI) / 2;
     lid.rotation.y = D.closed - (D.closed - D.raised) * c.angle;
@@ -15208,13 +15695,17 @@ function paintInstruments(screens, gauge, train, on, car) {
   const doorState =
     train.fault?.id === "door"
       ? "門鎖異常"
-      : controls.door === "closed"
-        ? open
-          ? "關門中"
-          : "門已鎖"
-        : { left: "左門開", right: "右門開", both: "車門開" }[
-            cabDoorSide(car, controls.door)
-          ];
+      : train.doorWarning > 0
+        ? "即將關門"
+        : controls.door !== "closed" && train.doorProgress < 1
+          ? "開門中"
+          : controls.door === "closed"
+            ? open
+              ? "關門中"
+              : "門已鎖"
+            : { left: "左門開", right: "右門開", both: "車門開" }[
+                cabDoorSide(car, controls.door)
+              ];
   // A one-metre change on the PIS should not reupload the two other LCD
   // textures or the pressure gauge. Match precision to each readout.
   const keys = [
@@ -15480,6 +15971,7 @@ function journeyControls({
   lever,
   action,
   arm,
+  switchView,
   transfer,
   request,
   look,
@@ -15954,16 +16446,55 @@ function journeyControls({
     return "3 / 6　推到 P1 發車；先按 M 可讓 ATO 自動停車";
   }
 
+  function serviceStatus(t, opening, closing) {
+    if (t.fault) return t.fault.title + " · " + t.fault.action;
+    if (t.doorWarning > 0)
+      return "即將關門 · " + t.doorWarning.toFixed(1) + " s";
+    if (closing)
+      return "關門中 · " + Math.round((1 - t.doorProgress) * 100) + "%";
+    if (opening) return "開門中 · " + Math.round(t.doorProgress * 100) + "%";
+    if (t.finished) {
+      if (t.result?.missed)
+        return t.moving ? "越過終點 · 緊急制動中" : "終點未停 · 行程結束";
+      return "抵達終點 · " + t.served + " 站完成";
+    }
+    switch (t.service?.phase) {
+      case "exchange":
+        return (
+          "上下客 " +
+          Math.ceil((1 - t.exchangeProgress) * t.exchangeSeconds) +
+          " s"
+        );
+      case "close":
+        if (t.inDoorway) return "列車等候中，請離開門口";
+        if (t.onPlatform) return "列車等候中，請回車廂";
+        return "乘降完成 · 請關門";
+      case "locking":
+        return "確認鎖閉中";
+      case "open":
+        return (
+          offset(t.service.entry.error) +
+          " · " +
+          (t.platformSide === "left" ? "左" : "右") +
+          "側"
+        );
+      default:
+        return t.doorsLocked ? "車門鎖閉" : "車門開啟";
+    }
+  }
+
   function refresh(t, view, place, busy) {
     record(t);
+    const walk = view === "saloon";
     const remote = !!t.end && (view === "front" || view === "outside");
-    $("controller").hidden = !remote || t.paused;
+    const monitor = walk && !!t.end && (t.moving || t.notch === -4);
+    $("controller").hidden = (!remote && !monitor) || t.paused;
+    $("controller").classList.toggle("monitor", monitor);
     $("stationTools").hidden = !t.onPlatform || busy || t.paused;
     $("tapCard").hidden = place !== "concourse";
-    const guest = t.scenario === "passenger";
     const phase = t.service?.phase;
     if (t.served) coach = false;
-    $("coaching").hidden = !t.end || !coach || t.paused || !!t.fault;
+    $("coaching").hidden = walk || !t.end || !coach || t.paused || !!t.fault;
     if (!$("coaching").hidden) text("stepHelp", progress(t));
     if (t.end) {
       $("arm").hidden = t.ready;
@@ -16006,51 +16537,40 @@ function journeyControls({
       );
     }
     const door = t.controls.door !== "closed";
+    const opening = door && t.doorProgress < 1;
+    const closing = !door && !t.doorsLocked && !t.fault;
     const lock = phase === "locking",
       exchange = phase === "exchange";
     const canDoor =
-      t.end && t.station.arrived && !t.moving && !t.finished && !t.paused;
+      t.end &&
+      !walk &&
+      t.station.arrived &&
+      !t.moving &&
+      !t.finished &&
+      !t.paused;
     $("doorAction").hidden = !canDoor;
-    $("doorAction").disabled = exchange || (!t.fault && lock);
-    text("doorAction", door ? "關門" : "開門");
+    $("doorAction").disabled =
+      opening || closing || exchange || (!t.fault && lock);
+    text(
+      "doorAction",
+      t.doorWarning
+        ? "警示中"
+        : closing
+          ? "關門中"
+          : opening
+            ? "開門中"
+            : door
+              ? "關門"
+              : "開門",
+    );
     $("results").hidden = !t.finished;
     $("repair").hidden = !t.fault || !t.end;
-    const status = t.fault
-      ? t.fault.title + " · " + t.fault.action
-      : t.finished
-        ? t.result?.missed
-          ? t.moving
-            ? "越過終點 · 緊急制動中"
-            : "終點未停 · 行程結束"
-          : "抵達終點 · " + t.served + " 站完成"
-        : exchange
-          ? t.doorProgress < 1
-            ? "開門中"
-            : "上下客 " +
-              Math.ceil((1 - t.exchangeProgress) * t.exchangeSeconds) +
-              " s"
-          : phase === "close"
-            ? t.onPlatform
-              ? "列車等候中，請回車廂"
-              : "乘降完成 · 請關門"
-            : lock
-              ? "確認鎖閉中"
-              : phase === "open"
-                ? offset(t.service.entry.error) +
-                  " · " +
-                  (t.platformSide === "left" ? "左" : "右") +
-                  "側"
-                : t.doorsLocked
-                  ? "車門鎖閉"
-                  : door
-                    ? "車門開啟"
-                    : "關門中";
     $("serviceLine").hidden =
       t.paused ||
       busy ||
-      !(canDoor || t.finished || t.fault || (guest && phase));
-    $("serviceLine").classList.toggle("incident", !!t.fault);
-    text("dispatch", status);
+      !(canDoor || t.finished || t.fault || phase || opening || closing);
+    $("serviceLine").classList.toggle("incident", !!t.fault || closing);
+    text("dispatch", serviceStatus(t, opening, closing));
     if (!t.paused) callStop(t);
     const warning = t.fault || t.atpActive;
     const alarm = warning && lastFault !== warning;
@@ -16115,6 +16635,7 @@ function journeyControls({
     padButtons = down;
     if (pressed[9]) t.paused ? resume() : pause();
     if (t.paused) return true;
+    if (pressed[12]) switchView();
     const axis = (i) => (Math.abs(p.axes[i]) > 0.16 ? p.axes[i] : 0);
     look(-axis(2) * dt * 2.4, axis(3) * dt * 1.65);
     if (t.end) {
@@ -16330,7 +16851,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   const keys = new Set();
   let view = "seat";
   let exterior, cabinObjects, transit, transfer;
+  let lastCab,
+    lastSaloon,
+    lastBell = 0;
   let location = "salonA";
+  const inCab = () => location === "A" || location === "B";
   let usedLever = false;
   const sound = drivingSound();
   let lastShadow = "";
@@ -16349,6 +16874,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       enter(options.mode === "passenger" ? "salonA" : options.end, options),
     leave,
     active: () => train,
+    switchView,
     request,
     pause() {
       train.paused = true;
@@ -16417,9 +16943,21 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function enter(start = "salonA", options) {
     clearInput();
     transfer = null;
+    lastCab = lastSaloon = null;
+    lastBell = 0;
     train = newJourney(
       options || { weather: $("weather").value, atp: $("protect").checked },
     );
+    if (train.scenario === "passenger") {
+      // The automatic driver's desk is powered, but its controls stay
+      // read-only. Only a human driver owns train.end.
+      Object.assign(train[train.assignedEnd], {
+        unlocked: true,
+        turn: 1,
+        open: true,
+        angle: 1,
+      });
+    }
     lastControls = lastAnnouncement = "";
     lastResult = null;
     $("feedback").hidden = true;
@@ -16480,18 +17018,18 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (canvas.hasPointerCapture(pointer))
       canvas.releasePointerCapture(pointer);
   }
-  function clearInput() {
+  function clearInput(resetClock = true) {
     cancelGesture();
     keys.clear();
     held = 0;
-    previous = 0;
+    if (resetClock) previous = 0;
   }
   function center(preset = "seat") {
     canvas.title = "";
-    view = train.end ? preset : "seat";
-    $("cabView").value = view;
-    yaw = train.end === "B" || (!train.end && foot > 0) ? Math.PI : 0;
-    pitch = train.end ? -0.274 : -0.13;
+    view = inCab() ? preset : "saloon";
+    $("cabView").value = inCab() ? view : "seat";
+    yaw = foot > 0 ? Math.PI : 0;
+    pitch = inCab() ? -0.31 : -0.13;
     if (location === "platform") yaw = 0.32;
     if (location === "concourse") {
       yaw = Math.PI;
@@ -16513,27 +17051,32 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
     request();
   }
-  function go(id) {
+  function go(id, quick = false) {
     if (transfer) return false;
     const guest = train.scenario === "passenger";
-    if (guest && (id === "A" || id === "B")) return false;
-    if (
-      id === "platform" &&
-      location !== "concourse" &&
-      (!train.station.arrived ||
-        train.controls.door === "closed" ||
-        train.doorProgress < 1)
-    )
+    const cab = id === "A" || id === "B";
+    if (id === "platform" && location !== "concourse" && !doorsPassable(train))
       return false;
     if (id === "concourse" && location !== "platform") return false;
-    if (train.moving && !guest) return false;
-    clearInput();
-    if (!train.changeEnd(id === "A" || id === "B" ? id : null)) {
+    if (
+      cab &&
+      ((train.assignedEnd && id !== train.assignedEnd) ||
+        (train.moving && id !== drivingEnd(train)))
+    ) {
       feedback("本次行程固定由 " + train.assignedEnd + " 端駕駛");
       return false;
     }
+    // Camera changes must not touch the active desk, brake pressure, ATP or
+    // ATO. Only an actual change of operating end resets the controller.
+    if (cab && !guest && id !== train.end && !train.changeEnd(id)) return false;
+    if (inCab()) lastCab = { end: location, view, yaw, pitch };
+    else if (quick && !train.onPlatform && !train.inDoorway) {
+      lastSaloon = { foot, lateral, yaw, pitch };
+    }
+    clearInput(false);
     location = id;
     train.onPlatform = !!stationPositions[id];
+    train.inDoorway = false;
     if (stationPositions[id]) {
       [foot, lateral] = stationPositions[id];
     } else {
@@ -16542,26 +17085,41 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
     $("target").hidden = true;
     canvas.style.cursor = "";
-    dialog.classList.toggle("inCab", !!train.end);
+    dialog.classList.toggle("inCab", cab);
     $("station").value = id;
-    center();
+    const preset = quick && cab && lastCab?.end === id ? lastCab : null;
+    center(preset?.view);
+    if (preset) ({ yaw, pitch } = preset);
+    if (quick && !cab) {
+      if (lastSaloon) ({ foot, lateral, yaw, pitch } = lastSaloon);
+      else if (train.station.arrived && (train.service || !train.doorsLocked)) {
+        // Look straight out through the middle doorway of the active car.
+        foot = saloonDoorCenters()[id === "salonA" ? 1 : 4];
+        yaw = -Math.PI / 2;
+        pitch = -0.19;
+      }
+    }
     refresh();
     return true;
+  }
+  function switchView() {
+    if (transfer || train.onPlatform || train.inDoorway) return;
+    const end = drivingEnd(train) || train.assignedEnd || facing();
+    const destination = inCab() ? "salon" + end : end;
+    if (go(destination, true)) canvas.focus({ preventScroll: true });
   }
   function facing() {
     return Math.cos(yaw) >= 0 ? "A" : "B";
   }
   function walk(forward, right = 0) {
     if (transfer || train.paused) return;
-    if (stationPositions[location]) {
-      const nextX = foot - forward * Math.cos(yaw) + right * Math.sin(yaw);
-      const nextY = lateral + forward * Math.sin(yaw) + right * Math.cos(yaw);
+    const dx = -forward * Math.cos(yaw) + right * Math.sin(yaw);
+    const dy = forward * Math.sin(yaw) + right * Math.cos(yaw);
+    if (location === "concourse") {
+      const nextX = foot + dx;
+      const nextY = lateral + dy;
       if (nextX > -13.66 && nextX < -11.32 && nextY > -4.59 && nextY < -2.55)
         return;
-      if (location === "platform") {
-        [foot, lateral] = walkPlatform(foot, lateral, nextX, nextY);
-        return;
-      }
       const x = clamp(nextX, -24, 24);
       const y = clamp(nextY, -8.9, -2.85);
       // Keep the walking camera on the landing rather than above the stairwell.
@@ -16571,9 +17129,42 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         foot = x;
         lateral = y;
       }
-    } else {
-      [foot, lateral] = walkAisle(foot, lateral, yaw, forward, right, deskX);
-      if (Math.abs(foot) === deskX) go(foot < 0 ? "A" : "B");
+      return;
+    }
+    const delta = platformOffset(train.position);
+    const step = walkBetweenCarAndPlatform(
+      train,
+      foot + (train.onPlatform ? delta : 0),
+      lateral,
+      dx,
+      dy,
+      deskX,
+    );
+    foot = step.x - (step.platform ? delta : 0);
+    lateral = step.y;
+    if (train.inDoorway && !step.inDoorway) $("feedback").hidden = true;
+    train.inDoorway = step.inDoorway;
+    train.onPlatform = step.platform;
+    location = step.platform
+      ? "platform"
+      : Math.abs(foot) < 0.8
+        ? "link"
+        : foot < 0
+          ? "salonA"
+          : "salonB";
+    // Crossing the doors is continuous: do not recenter the camera, drop a
+    // held movement key or cancel a touch gesture at either threshold.
+    if (
+      !step.platform &&
+      Math.abs(foot) === deskX &&
+      train.scenario !== "passenger"
+    ) {
+      const end = foot < 0 ? "A" : "B";
+      if (
+        (!train.assignedEnd || end === train.assignedEnd) &&
+        (!train.moving || train.end === end)
+      )
+        go(end);
     }
   }
   function resize() {
@@ -16599,7 +17190,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function operateDoors(side) {
     const old = train.controls.door;
     const message = train.toggleDoors(side);
-    if (old !== train.controls.door) sound.signal("door", 0.85);
+    if (old !== train.controls.door && !train.doorWarning)
+      sound.signal("door", 0.85);
     return message;
   }
   function commandLever(n) {
@@ -16760,7 +17352,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (ops.refresh(train, view, location, !!transfer))
       sound.signal("alarm", 1);
     const speed = Math.round(train.speed * 3.6);
-    if (train.end) drivingGuide(speed);
+    if (inCab()) drivingGuide(speed);
     if ($("speed").textContent !== String(speed))
       $("speed").textContent = speed;
     const trip =
@@ -16790,7 +17382,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       lastAnnouncement = announcement;
       $("report").textContent = "時速 " + speed + " 公里，" + route;
     }
-    const c = train.cab,
+    const c = inCab() ? train[location] : null,
       ready = train.ready;
     const state = [
       !!transfer,
@@ -16814,6 +17406,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       train.station.arrived,
       train.controls.door,
       train.doorsLocked,
+      train.inDoorway,
+      train.doorWarning > 0,
       train.tractionLock,
       train.controls.mode,
       train.doorProgress === 1,
@@ -16823,25 +17417,41 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     $("cabView").hidden = !c;
     $("look").hidden = !!c;
     const guest = train.scenario === "passenger";
-    $("station").disabled = !!transfer || (train.moving && !guest);
+    $("quickView").hidden = !!transfer || train.onPlatform;
+    $("quickView").disabled = train.inDoorway;
+    $("quickView").textContent = c ? "客室" : "駕駛";
+    $("quickView").title = (c ? "切換到客室" : "切換到駕駛視角") + "（C）";
+    $("station").disabled = !!transfer || (train.moving && !!c && !guest);
     for (const option of $("station").options)
       option.disabled =
         ["A", "B"].includes(option.value) &&
-        (guest || (!!train.assignedEnd && option.value !== train.assignedEnd));
+        ((!!train.assignedEnd && option.value !== train.assignedEnd) ||
+          (train.moving && option.value !== drivingEnd(train)));
     $("desk").hidden = guest && !train.onPlatform;
     $("walk").hidden = !!c || !!transfer;
     const stationReady = !!train.station.arrived && !train.moving;
-    const passenger = !train.end;
+    const passenger = !c;
     $("stationDoor").hidden =
       !passenger || guest || !stationReady || !!stationPositions[location];
+    $("stationDoor").disabled =
+      train.inDoorway ||
+      train.service?.phase === "exchange" ||
+      (train.controls.door !== "closed" && train.doorProgress < 1) ||
+      (train.controls.door === "closed" &&
+        !train.doorsLocked &&
+        train.fault?.id !== "door");
     $("stationDoor").textContent =
-      train.controls.door === "closed" ? "開車門" : "關車門";
+      train.doorWarning > 0
+        ? "警示中"
+        : train.controls.door === "closed"
+          ? train.doorsLocked || train.fault?.id === "door"
+            ? "開車門"
+            : "關門中"
+          : train.doorProgress < 1
+            ? "開門中"
+            : "關車門";
     $("exitStation").hidden =
-      !passenger ||
-      !stationReady ||
-      train.controls.door === "closed" ||
-      train.doorProgress < 1 ||
-      !!stationPositions[location];
+      !passenger || !doorsPassable(train) || !!stationPositions[location];
     $("downConcourse").hidden =
       !passenger || !stationReady || !stationPositions[location];
     $("downConcourse").textContent =
@@ -16849,6 +17459,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     let hint;
     if (c) {
       if (train.paused) hint = "已暫停　·　輕點畫面繼續";
+      else if (guest) hint = "乘客模式 · 自動駕駛中，按 C 返回客室";
       else if (train.fault)
         hint = train.fault.title + " · " + train.fault.action;
       else if (train.service)
@@ -16893,15 +17504,21 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
             : "salon" + car;
       $("desk").textContent = stationPositions[location]
         ? "回車廂"
-        : (train.assignedEnd || facing()) === "A"
+        : (train.assignedEnd || (train.moving ? train.end : facing())) === "A"
           ? "到車頭駕駛台"
           : "到車尾駕駛台";
-      hint =
-        location === "platform"
-          ? "月台　·　可前往樓梯下穿堂層"
+      hint = train.inDoorway
+        ? "門口　·　請繼續往客室或月台移動"
+        : location === "platform"
+          ? "月台　·　對準開啟的車門即可走回車廂"
           : location === "concourse"
             ? "穿堂層　·　拖曳環顧，W / S 前後移動"
-            : label + "　·　拖曳環顧，長按前進跟隨視角";
+            : doorsPassable(train)
+              ? label + "　·　對準開啟的車門，向前走到月台"
+              : label +
+                (train.end
+                  ? "　·　C 返回駕駛，空白鍵急停"
+                  : "　·　拖曳環顧，長按前進跟隨視角");
     }
     if (transfer) hint = "站內通行中";
     if (train.paused) hint = "已暫停　·　輕點畫面繼續";
@@ -16922,7 +17539,13 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       $("journeys").open
     )
       return;
-    const elapsed = previous ? Math.min((now - previous) / 1000, 0.4) : 0;
+    const doorMoving =
+      train.service?.phase === "exchange" ||
+      (!train.doorsLocked &&
+        (train.controls.door === "closed" || train.doorProgress < 1));
+    const elapsed = previous
+      ? Math.min((now - previous) / 1000, doorMoving ? 4.5 : 0.4)
+      : 0;
     const dt = Math.min(elapsed, 0.1);
     previous = now;
     const gamepad = ops.poll(train, dt);
@@ -16936,13 +17559,16 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       -1.4,
       1.4,
     );
-    if (!train.end) {
+    if (!inCab()) {
       const forward = held || Number(keys.has("w")) - Number(keys.has("s"));
       const right = Number(keys.has("d")) - Number(keys.has("a"));
       const stride = (dt * 3) / Math.max(1, Math.hypot(forward, right));
       if (forward || right) walk(forward * stride, right * stride);
     }
     train.tick(elapsed, reducedMotion.matches);
+    const bell = Math.ceil(train.doorWarning * 2);
+    if (bell && bell !== lastBell && !train.paused) sound.signal("door", 0.9);
+    lastBell = bell;
     ops.frame(train, now);
     // Idle traffic and weather can be expensive even before the first run.
     // Adapt the 3D buffer without scaling controls or instrument text.
@@ -16954,22 +17580,27 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     refresh();
     const portrait = clamp(1.2 - camera.aspect, 0, 0.85);
     const pose = {
-      seat: [7.28, -0.043, 2.962, 65],
+      // Lean towards the instruments once the upturned cover clears the
+      // sight line. When locked, keep the left-hand key within reach.
+      seat: [
+        7.37 + 0.115 * (train.cab?.angle ?? 1),
+        -0.11 + 0.09 * (train.cab?.angle ?? 1),
+        2.97,
+        65,
+      ],
+      saloon: [0, 0, 0, 68],
       angle: [7.42, 1.015, 3.105, 64],
       close: [7.62, -0.15, 2.93, 62],
       front: [8.02, 0, 3.12, 52],
       outside: [0, 0, 0, 47],
     }[view];
     const [along, across, height, baseFov] = pose;
-    camera.fov = train.end
+    camera.fov = inCab()
       ? Math.min(114, baseFov + portrait * (view === "front" ? 34 : 58))
       : clamp(68 + portrait * 36, 68, 104);
     camera.updateProjectionMatrix();
     camera.position.set(
-      foot +
-        (stationPositions[location]
-          ? Math.round(train.position / 500) * 500 - train.position
-          : 0),
+      foot + (stationPositions[location] ? platformOffset(train.position) : 0),
       lateral,
       location === "platform"
         ? stationPositions.platform[2]
@@ -16978,13 +17609,17 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           : 3.1,
     );
     let roll = 0;
-    if (train.end) {
-      const sign = carSign(train.end);
+    if (inCab()) {
+      const sign = carSign(location);
       // Keep the outboard key reachable at all viewport aspect ratios.
       const halfWidth = camera.aspect * Math.tan((camera.fov * Math.PI) / 360);
       const offset =
         view === "seat"
-          ? clamp(1.17 / halfWidth - 0.97, 0, 1.13)
+          ? clamp(
+              (0.96 - 0.17 * train[location].angle) / halfWidth - 0.81,
+              0,
+              1.13,
+            )
           : view === "front"
             ? 0
             : portrait * 0.43;
@@ -17047,7 +17682,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         camera.position.lerp(vec(-train.direction * 23, 4.9, 4.6), deep);
       camera.lookAt(focus);
     }
-    const outside = chasing || location === "platform";
+    const outside = chasing || (location === "platform" && lateral < -2.15);
     if (outside) exterior ??= outsideTrain(scene, blocks, uniforms);
     exterior?.(train, outside);
     for (const object of cabinObjects) object.visible = !chasing;
@@ -17072,6 +17707,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       train.A.angle,
       train.B.angle,
       train.end,
+      location,
       train.notch,
       train.doorProgress,
       train.doorSide,
@@ -17127,7 +17763,12 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     const c = train.cab,
       target = $("target");
     const id =
-      !c || train.paused || drag || view === "front" || view === "outside"
+      !inCab() ||
+      !c ||
+      train.paused ||
+      drag ||
+      view === "front" ||
+      view === "outside"
         ? null
         : !c.unlocked
           ? "key"
@@ -17149,7 +17790,13 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     target.style.top = p.y + "px";
   }
   function pick(e) {
-    if (!train.end || view === "front" || view === "outside" || train.paused)
+    if (
+      !inCab() ||
+      !train.end ||
+      view === "front" ||
+      view === "outside" ||
+      train.paused
+    )
       return null;
     const r = canvas.getBoundingClientRect();
     const x = e.clientX - r.left,
@@ -17315,9 +17962,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     ["goB", -1],
   ]) {
     const b = $(id);
+    const trainX = () =>
+      foot + (train.onPlatform ? platformOffset(train.position) : 0);
     let start;
     b.onpointerdown = (e) => {
-      start = [foot, lateral];
+      start = [trainX(), lateral];
       b.setPointerCapture(e.pointerId);
       held = dir;
       request();
@@ -17329,9 +17978,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           held = 0;
         };
     b.onclick = (e) => {
-      if (train.end) return;
+      if (inCab()) return;
       const moved =
-        e.detail && start ? Math.hypot(foot - start[0], lateral - start[1]) : 0;
+        e.detail && start
+          ? Math.hypot(trainX() - start[0], lateral - start[1])
+          : 0;
       if (moved < 0.85) {
         walk(dir * (0.85 - moved));
         request();
@@ -17370,10 +18021,15 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     request();
   };
   $("desk").onclick = () => {
-    go(stationPositions[location] ? "salonA" : train.assignedEnd || facing());
+    go(
+      stationPositions[location]
+        ? "salonA"
+        : train.assignedEnd || (train.moving ? train.end : facing()),
+    );
     canvas.focus();
   };
   $("look").onclick = () => center();
+  $("quickView").onclick = switchView;
   $("cabView").onchange = (e) => {
     center(e.target.value);
     canvas.focus();
@@ -17421,15 +18077,33 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     else request();
   });
   dialog.addEventListener("keydown", (e) => {
-    if (
-      e.altKey ||
-      e.ctrlKey ||
-      e.metaKey ||
-      /SELECT|INPUT/.test(e.target.tagName)
-    )
-      return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key.toLowerCase();
-    if (train.end && !train.paused) {
+    if (
+      k === "c" &&
+      (e.target.tagName !== "INPUT" || e.target.type === "range")
+    ) {
+      if (!e.repeat) switchView();
+      e.preventDefault();
+      return;
+    }
+    if (/SELECT|INPUT/.test(e.target.tagName)) return;
+    if (
+      !inCab() &&
+      !train.paused &&
+      !train.onPlatform &&
+      train.scenario !== "passenger" &&
+      k === "o"
+    ) {
+      e.preventDefault();
+      if (!e.repeat) activateControl("door");
+      return;
+    }
+    if (
+      train.end &&
+      !train.paused &&
+      (inCab() || [" ", "n", "r", "h"].includes(k))
+    ) {
       // EB takes priority over camera and controller gestures. A later
       // pointerup must not replay a lever command, even once stopped.
       if (k === " " && train.ready && e.target.tagName !== "BUTTON") {
@@ -17463,7 +18137,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       return;
     }
     if (
-      !train.end &&
+      !inCab() &&
       (k.startsWith("arrow") || ["w", "s", "a", "d"].includes(k))
     ) {
       e.preventDefault();
@@ -17471,8 +18145,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       request();
       return;
     }
-    if (!train.end && k === "v") {
-      center();
+    if (k === "v") {
+      center(view === "front" ? "seat" : inCab() ? "front" : "seat");
       return;
     }
   });
