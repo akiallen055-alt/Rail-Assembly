@@ -624,3 +624,70 @@ header #driveCab {
     left: 54%;
   }
 }
+#ride #quickView {
+  color: #d5f385;
+  border-color: #9aba66;
+  background: #193e43;
+  white-space: nowrap;
+}
+#ride #quickView:hover {
+  background: #285758;
+}
+#controller.monitor :is(#toggleLever, #touchPanel) {
+  display: none;
+}
+#ride #controller.monitor {
+  display: block;
+  width: auto;
+}
+#ride #controller.monitor #emergency {
+  min-width: 68px;
+}
+@media (max-width: 540px) {
+  #ride > .ridebar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  #ride #leave span,
+  #ride #look span {
+    display: none;
+  }
+  #ride #leave::after {
+    content: "返回";
+  }
+  #ride > .ridebar button {
+    min-width: 38px;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  #ride #guide {
+    min-width: 32px;
+    width: 32px;
+    border-radius: 8px;
+  }
+  #ride #station {
+    min-width: 0;
+    flex: 1;
+  }
+  #ride #cabView {
+    max-width: 24vw;
+  }
+}
+@media (max-width: 365px) {
+  #ride > .ridebar {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  #ride > .ridebar button {
+    font-size: 12px;
+    min-width: 33px;
+  }
+  #ride #guide {
+    min-width: 28px;
+    width: 28px;
+  }
+  #ride #walk {
+    flex-wrap: wrap;
+  }
+}

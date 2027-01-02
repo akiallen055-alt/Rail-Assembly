@@ -1,6 +1,30 @@
 // Coordinates are in metres, Z up. Each car's nose points along local −X.
 const carOffset = 9.38;
 const carSign = (car) => (car === "A" ? 1 : -1);
+// Door geometry, platform gates, foot traffic and collision tests all use
+// the same six centres, even when the other cab leads the train.
+const saloonDoors = [-4.81, 0.36, 5.53];
+const doorCenters = ["A", "B"]
+  .flatMap((car) => saloonDoors.map((x) => (x - carOffset) * carSign(car)))
+  .sort((a, b) => a - b);
+function saloonDoorCenters() {
+  return doorCenters;
+}
+function doorsPassable(t) {
+  return (
+    t.station.arrived &&
+    !t.moving &&
+    t.controls.door === "left" &&
+    t.doorProgress === 1 &&
+    !t.doorWarning
+  );
+}
+function platformOffset(position) {
+  return Math.round(position / 500) * 500 - position;
+}
+function drivingEnd(t) {
+  return t.scenario === "passenger" ? t.assignedEnd : t.end;
+}
 const vec = (...v) => new THREE.Vector3(...v);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 function placeCar(group, car) {

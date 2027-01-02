@@ -145,6 +145,7 @@ const platformStairs = { left: -21, right: -14, back: -6.15, front: -3.75 };
 const platformBenches = [-7.5, 7.5, 17.5];
 const platformObstacles = [
   platformStairs,
+  { left: -13.46, right: -11.54, back: -4.39, front: -2.75 }, // lift lobby
   ...[
     ...platformColumns,
     ...platformSigns,
@@ -164,9 +165,10 @@ const platformObstacles = [
 
 // Sweep the whole step, not just its endpoint: one tap travels 0.85 m, farther
 // than the depth of a sign or column. After contact, slide along the free axis.
+const platformEdge = -2.08;
 function walkPlatform(x, y, nextX, nextY) {
-  nextX = clamp(nextX, -24, 24);
-  nextY = clamp(nextY, -6.25, -1.95);
+  nextX = clamp(nextX, -28, 28);
+  nextY = clamp(nextY, -6.25, platformEdge);
   for (let pass = 0; pass < 2; pass++) {
     const dx = nextX - x,
       dy = nextY - y;
@@ -199,6 +201,62 @@ function walkPlatform(x, y, nextX, nextY) {
     }
   }
   return [x, y];
+}
+
+// X stays train-relative through the door. Convert only the platform
+// collision checks to station coordinates (the train may be ±12 m off).
+// A tap moves 85 cm, so subdivide diagonals to avoid cutting past jambs.
+function walkBetweenCarAndPlatform(train, x, y, dx, dy, limit) {
+  const delta = platformOffset(train.position);
+  const open = doorsPassable(train);
+  const halfWidth = 0.5,
+    aisle = -0.42,
+    innerSill = -1.04;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.075));
+  dx /= steps;
+  dy /= steps;
+  for (let i = 0; i < steps; i++) {
+    const nextY = y + dy;
+    if (y <= platformEdge) {
+      const [px, py] = walkPlatform(x - delta, y, x - delta + dx, nextY);
+      x = px + delta;
+      y = py;
+      if (
+        open &&
+        nextY > platformEdge &&
+        saloonDoorCenters().some((cx) => Math.abs(x - cx) <= halfWidth)
+      )
+        y = nextY;
+      continue;
+    }
+    if (y >= aisle) {
+      x = clamp(x + dx, -limit, limit);
+      y = clamp(nextY, aisle, 0.42);
+      if (
+        nextY < aisle &&
+        saloonDoorCenters().some((cx) => Math.abs(x - cx) <= halfWidth)
+      )
+        y = nextY;
+      continue;
+    }
+    // Keep a shoulder clearance through the vehicle and platform doors.
+    // Travellers are intentionally not collision objects.
+    const centre = saloonDoorCenters().find(
+      (cx) => Math.abs(x - cx) <= halfWidth + 0.001,
+    );
+    if (centre == null) {
+      y = aisle;
+      continue;
+    }
+    x = clamp(x + dx, centre - halfWidth, centre + halfWidth);
+    y = open ? nextY : Math.max(innerSill, nextY);
+  }
+  return {
+    x,
+    y,
+    platform: y <= platformEdge,
+    inDoorway: y < innerSill && y > platformEdge,
+  };
 }
 
 function buildRoute(scene, kit, blocks, uniforms) {

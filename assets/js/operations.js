@@ -10,6 +10,7 @@ function journeyControls({
   lever,
   action,
   arm,
+  switchView,
   transfer,
   request,
   look,
@@ -484,16 +485,55 @@ function journeyControls({
     return "3 / 6　推到 P1 發車；先按 M 可讓 ATO 自動停車";
   }
 
+  function serviceStatus(t, opening, closing) {
+    if (t.fault) return t.fault.title + " · " + t.fault.action;
+    if (t.doorWarning > 0)
+      return "即將關門 · " + t.doorWarning.toFixed(1) + " s";
+    if (closing)
+      return "關門中 · " + Math.round((1 - t.doorProgress) * 100) + "%";
+    if (opening) return "開門中 · " + Math.round(t.doorProgress * 100) + "%";
+    if (t.finished) {
+      if (t.result?.missed)
+        return t.moving ? "越過終點 · 緊急制動中" : "終點未停 · 行程結束";
+      return "抵達終點 · " + t.served + " 站完成";
+    }
+    switch (t.service?.phase) {
+      case "exchange":
+        return (
+          "上下客 " +
+          Math.ceil((1 - t.exchangeProgress) * t.exchangeSeconds) +
+          " s"
+        );
+      case "close":
+        if (t.inDoorway) return "列車等候中，請離開門口";
+        if (t.onPlatform) return "列車等候中，請回車廂";
+        return "乘降完成 · 請關門";
+      case "locking":
+        return "確認鎖閉中";
+      case "open":
+        return (
+          offset(t.service.entry.error) +
+          " · " +
+          (t.platformSide === "left" ? "左" : "右") +
+          "側"
+        );
+      default:
+        return t.doorsLocked ? "車門鎖閉" : "車門開啟";
+    }
+  }
+
   function refresh(t, view, place, busy) {
     record(t);
+    const walk = view === "saloon";
     const remote = !!t.end && (view === "front" || view === "outside");
-    $("controller").hidden = !remote || t.paused;
+    const monitor = walk && !!t.end && (t.moving || t.notch === -4);
+    $("controller").hidden = (!remote && !monitor) || t.paused;
+    $("controller").classList.toggle("monitor", monitor);
     $("stationTools").hidden = !t.onPlatform || busy || t.paused;
     $("tapCard").hidden = place !== "concourse";
-    const guest = t.scenario === "passenger";
     const phase = t.service?.phase;
     if (t.served) coach = false;
-    $("coaching").hidden = !t.end || !coach || t.paused || !!t.fault;
+    $("coaching").hidden = walk || !t.end || !coach || t.paused || !!t.fault;
     if (!$("coaching").hidden) text("stepHelp", progress(t));
     if (t.end) {
       $("arm").hidden = t.ready;
@@ -536,51 +576,40 @@ function journeyControls({
       );
     }
     const door = t.controls.door !== "closed";
+    const opening = door && t.doorProgress < 1;
+    const closing = !door && !t.doorsLocked && !t.fault;
     const lock = phase === "locking",
       exchange = phase === "exchange";
     const canDoor =
-      t.end && t.station.arrived && !t.moving && !t.finished && !t.paused;
+      t.end &&
+      !walk &&
+      t.station.arrived &&
+      !t.moving &&
+      !t.finished &&
+      !t.paused;
     $("doorAction").hidden = !canDoor;
-    $("doorAction").disabled = exchange || (!t.fault && lock);
-    text("doorAction", door ? "關門" : "開門");
+    $("doorAction").disabled =
+      opening || closing || exchange || (!t.fault && lock);
+    text(
+      "doorAction",
+      t.doorWarning
+        ? "警示中"
+        : closing
+          ? "關門中"
+          : opening
+            ? "開門中"
+            : door
+              ? "關門"
+              : "開門",
+    );
     $("results").hidden = !t.finished;
     $("repair").hidden = !t.fault || !t.end;
-    const status = t.fault
-      ? t.fault.title + " · " + t.fault.action
-      : t.finished
-        ? t.result?.missed
-          ? t.moving
-            ? "越過終點 · 緊急制動中"
-            : "終點未停 · 行程結束"
-          : "抵達終點 · " + t.served + " 站完成"
-        : exchange
-          ? t.doorProgress < 1
-            ? "開門中"
-            : "上下客 " +
-              Math.ceil((1 - t.exchangeProgress) * t.exchangeSeconds) +
-              " s"
-          : phase === "close"
-            ? t.onPlatform
-              ? "列車等候中，請回車廂"
-              : "乘降完成 · 請關門"
-            : lock
-              ? "確認鎖閉中"
-              : phase === "open"
-                ? offset(t.service.entry.error) +
-                  " · " +
-                  (t.platformSide === "left" ? "左" : "右") +
-                  "側"
-                : t.doorsLocked
-                  ? "車門鎖閉"
-                  : door
-                    ? "車門開啟"
-                    : "關門中";
     $("serviceLine").hidden =
       t.paused ||
       busy ||
-      !(canDoor || t.finished || t.fault || (guest && phase));
-    $("serviceLine").classList.toggle("incident", !!t.fault);
-    text("dispatch", status);
+      !(canDoor || t.finished || t.fault || phase || opening || closing);
+    $("serviceLine").classList.toggle("incident", !!t.fault || closing);
+    text("dispatch", serviceStatus(t, opening, closing));
     if (!t.paused) callStop(t);
     const warning = t.fault || t.atpActive;
     const alarm = warning && lastFault !== warning;
@@ -645,6 +674,7 @@ function journeyControls({
     padButtons = down;
     if (pressed[9]) t.paused ? resume() : pause();
     if (t.paused) return true;
+    if (pressed[12]) switchView();
     const axis = (i) => (Math.abs(p.axes[i]) > 0.16 ? p.axes[i] : 0);
     look(-axis(2) * dt * 2.4, axis(3) * dt * 1.65);
     if (t.end) {

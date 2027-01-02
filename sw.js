@@ -1,7 +1,7 @@
 // Use the registration scope, not the host root: GitHub project pages can
 // share their origin with unrelated sites and other copies of this viewer.
 const scope = self.registration.scope;
-const release = "build-efc7765f7e01d962";
+const release = "build-3b6002b70115b4c5";
 const prefix = "rail-assembly:" + scope + ":";
 const cacheName = prefix + release;
 const index = new URL("index.html", scope).href;

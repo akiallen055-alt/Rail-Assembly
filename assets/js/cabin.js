@@ -1,7 +1,6 @@
 // Shared by the ceiling diffusers, their reflections and the cabin lining.
 // Do not dim the sun or the station when the driver switches off the saloon.
 const saloonLights = { value: 0 };
-const saloonDoors = [-4.81, 0.36, 5.53];
 
 // Local strip-light and window reflections supplement the distant sky map.
 // Evaluate at the reflected ray's intersection so highlights slide as you turn.
@@ -111,9 +110,10 @@ function rideFixtures(blocks) {
   for (const b of blocks) {
     if (![19, 40, 41].includes(b.g)) continue;
     if (b.g === 40 && [3, 6].includes(b.p)) {
-      // A hanging strap must not pass through a post at the same pitch.
+      // Leave headroom across doorways and keep straps clear of posts.
       const x = (b.box.min.x + b.box.max.x) / 2;
       if (
+        saloonDoors.some((center) => Math.abs(x - center) < 0.64) ||
         [-6.51, -5.83, -3.76, -0.69, 1.47, 4.47, 6.59, 8.19].some(
           (p) => Math.abs(p - x) < 0.119,
         )
@@ -435,6 +435,7 @@ function passengerDoors(scene, kit, glass) {
           : "下一站";
       let info = bank.side < 0 ? "本側開門" : "對側開門";
       if (jammed) info = "車門檢查中";
+      else if (active && train.doorWarning > 0) info = "即將關門・請勿靠近";
       else if (moving)
         info = train.controls.door === "closed" ? "關門中・請勿靠近" : "開門中";
       else if (t === 1) info = "本側開門・小心間隙";
@@ -446,7 +447,13 @@ function passengerDoors(scene, kit, glass) {
       if (label === bank.lastLabel) continue;
       bank.lastLabel = label;
       bank.indicator.color.set(
-        jammed ? 0xff3018 : moving ? 0xff732d : t === 1 ? 0x66f89c : 0x846341,
+        jammed || (active && train.doorWarning > 0)
+          ? 0xff3018
+          : moving
+            ? 0xff732d
+            : t === 1
+              ? 0x66f89c
+              : 0x846341,
       );
       const { ctx, map } = bank.led,
         { width: w, height: h } = ctx.canvas;
@@ -458,7 +465,8 @@ function passengerDoors(scene, kit, glass) {
       ctx.fillText(title, 28, h / 2, 200);
       ctx.font = "bold 64px monospace";
       ctx.fillText(station.name, 262, h / 2, 255);
-      ctx.fillStyle = moving || jammed ? "#ff8961" : "#ffcf68";
+      ctx.fillStyle =
+        moving || jammed || train.doorWarning > 0 ? "#ff8961" : "#ffcf68";
       ctx.font = "bold 48px monospace";
       ctx.textAlign = "right";
       ctx.fillText(info, w - 71, h / 2, 410);

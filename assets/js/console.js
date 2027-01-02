@@ -227,7 +227,7 @@ function buildWindscreen(shell, kit, glass, car) {
   let started;
   shell.userData.updateWindscreen = (train) => {
     const controls = train.controls;
-    const powered = train.end === car && controls.power;
+    const powered = drivingEnd(train) === car && controls.power;
     const sweep = powered && controls.wiper;
     if (sweep) started ??= train.clock;
     else started = undefined;
@@ -1143,7 +1143,7 @@ function buildDesk(shell, kit, car) {
   let lastControls = "";
   function update(train, hand) {
     const c = train[car],
-      active = train.end === car,
+      active = drivingEnd(train) === car,
       notch = active ? train.notch : 0;
     key.rotation.z = ((hand?.turn ?? c.turn) * Math.PI) / 2;
     lid.rotation.y = D.closed - (D.closed - D.raised) * c.angle;
@@ -1208,13 +1208,17 @@ function paintInstruments(screens, gauge, train, on, car) {
   const doorState =
     train.fault?.id === "door"
       ? "門鎖異常"
-      : controls.door === "closed"
-        ? open
-          ? "關門中"
-          : "門已鎖"
-        : { left: "左門開", right: "右門開", both: "車門開" }[
-            cabDoorSide(car, controls.door)
-          ];
+      : train.doorWarning > 0
+        ? "即將關門"
+        : controls.door !== "closed" && train.doorProgress < 1
+          ? "開門中"
+          : controls.door === "closed"
+            ? open
+              ? "關門中"
+              : "門已鎖"
+            : { left: "左門開", right: "右門開", both: "車門開" }[
+                cabDoorSide(car, controls.door)
+              ];
   // A one-metre change on the PIS should not reupload the two other LCD
   // textures or the pressure gauge. Match precision to each readout.
   const keys = [

@@ -74,7 +74,19 @@ function newJourney(options = {}) {
   const weather = options.weather ?? "clear";
   const grip = { rain: 0.84, fog: 0.93, cloudy: 0.98, clear: 1 };
   const runSeconds = Math.round(52 + 22 * (1 - (grip[weather] ?? 1)));
-  const dwellSeconds = passenger ? 10 : 8;
+  const openSeconds = 2.5,
+    warningSeconds = 1.5,
+    closeSeconds = 3;
+  const timeLeft = (dt, duration) => (dt - duration > 1e-9 ? dt - duration : 0);
+  const exchangeSeconds = passenger ? 13 : scenario === "service" ? 11 : 5;
+  // A driver gets a little time to operate the controls. The passenger
+  // programme dispatches automatically as soon as the doors are locked.
+  const dwellSeconds =
+    openSeconds +
+    exchangeSeconds +
+    warningSeconds +
+    closeSeconds +
+    (passenger ? 0 : 2);
   const desk = () => ({
     unlocked: false,
     turn: 0,
@@ -93,9 +105,11 @@ function newJourney(options = {}) {
     atp: options.atp ?? finite,
     atpActive: false,
     passengers: clamp(Math.round(options.passengers ?? 54), 0, 280),
-    exchangeSeconds: passenger ? 7 : 4,
+    exchangeSeconds,
     exchangeProgress: 0,
+    originServed: false,
     onPlatform: false,
+    inDoorway: false,
     service: null,
     history: [],
     finished: false,
@@ -116,6 +130,7 @@ function newJourney(options = {}) {
     paused: false,
     clock: 0,
     doorProgress: 0,
+    doorWarning: 0,
     doorSide: "closed",
     autoStop: null,
     leg: null,
@@ -163,9 +178,13 @@ function newJourney(options = {}) {
     get doorsLocked() {
       return (
         this.controls.door === "closed" &&
+        !this.doorWarning &&
         !this.doorProgress &&
         this.fault?.id !== "door"
       );
+    },
+    get doorwayBlocked() {
+      return this.inDoorway || this.onPlatform;
     },
     get platformSide() {
       return this.direction === 1 ? "right" : "left";
@@ -178,6 +197,8 @@ function newJourney(options = {}) {
       if (this.fault) return this.fault.title;
       if (this.atpActive) return "ATP 自動制動";
       if (!this.controls.power) return "主電源關閉";
+      if (this.inDoorway) return "請先離開車門通道";
+      if (this.onPlatform) return "請先回到車廂";
       if (this.service?.phase === "open") return "到站・請開啟月台側車門";
       if (this.service?.phase === "exchange") return "乘客上下車中";
       if (this.service?.phase === "close") return "請關閉車門";
@@ -375,16 +396,29 @@ function newJourney(options = {}) {
       if (side !== "platform" && side !== platform) return "非月台側，禁止開門";
       if (this.controls.door !== "closed") {
         if (this.fault?.id === "door") return this.fault.action;
+        if (this.doorProgress < 1) return "車門開啟中，請稍候";
         if (this.service?.phase === "exchange") return "乘客上下車中，請稍候";
+        if (this.inDoorway) return "請先離開車門通道";
         if (this.onPlatform) return "請先回到車廂";
         this.controls.door = "closed";
+        this.doorWarning = warningSeconds;
         if (this.service) this.service.phase = "locking";
-        return "車門關閉中";
+        return "即將關門，請勿靠近車門";
       }
+      if (this.doorWarning) return "即將關門，請勿靠近車門";
+      if (this.doorProgress && this.fault?.id !== "door") return "車門關閉中";
+      this.openDoors();
+      return (platform === "left" ? "左" : "右") + "側月台開門";
+    },
+    openDoors() {
+      this.doorWarning = 0;
       this.doorSide = this.controls.door = "left";
+      // A player can open the doors before the first run. Animate this
+      // exchange once without awarding a stop or starting the timetable.
+      if (!this.service && this.firstDeparture == null && !this.originServed)
+        this.service = { phase: "exchange", entry: null };
       if (this.service)
         this.service.phase = this.exchangeProgress === 1 ? "close" : "exchange";
-      return (platform === "left" ? "左" : "右") + "側月台開門";
     },
     resetFault() {
       if (!this.fault) return "目前無故障";
@@ -480,38 +514,32 @@ function newJourney(options = {}) {
         }
       }
     },
-    serviceDoors(dt, reduced) {
+    serviceDoors(dt) {
       const s = this.service;
-      const opening = this.controls.door !== "closed";
-      const travel = reduced ? 1 : dt / 1.25;
-      const fullyOpen = this.doorProgress === 1;
-      if (
-        s?.phase === "locking" &&
-        s.sensorTest &&
-        this.doorProgress - travel <= 0.3
-      ) {
-        s.sensorTest = false;
-        this.fault = {
-          id: "door",
-          title: "門鎖訊號異常",
-          action: "重新開門，等門全開後按復位",
-        };
-        this.doorProgress = 0.3;
+      // An obstruction cancels dispatch, even if the warning has ended.
+      // Do not count another passenger exchange when reopening the doors.
+      if (this.controls.door === "closed") {
+        if (!this.doorProgress || this.fault?.id === "door") return;
+        if (this.doorwayBlocked) this.openDoors();
       }
-      if (opening || this.fault?.id !== "door")
-        this.doorProgress = clamp(
-          this.doorProgress + (opening ? travel : -travel),
-          0,
-          1,
-        );
-      if (this.doorsLocked) this.doorSide = "closed";
-      if (!s) return;
-      if (s.phase === "exchange" && fullyOpen) {
-        this.exchangeProgress = Math.min(
-          1,
-          this.exchangeProgress + dt / this.exchangeSeconds,
-        );
-        if (this.exchangeProgress >= 1 - 1e-9) {
+      // Each phase consumes its own part of this time step. Carry any
+      // remainder forward; a slow frame must not skip a warning or add dwell.
+      if (this.controls.door !== "closed") {
+        const untilOpen = (1 - this.doorProgress) * openSeconds;
+        if (dt + 1e-9 < untilOpen) {
+          this.doorProgress += dt / openSeconds;
+          return;
+        }
+        this.doorProgress = 1;
+        dt = timeLeft(dt, untilOpen);
+        if (s?.phase === "exchange") {
+          const untilComplete =
+            (1 - this.exchangeProgress) * this.exchangeSeconds;
+          if (dt + 1e-9 < untilComplete) {
+            this.exchangeProgress += dt / this.exchangeSeconds;
+            return;
+          }
+          dt = timeLeft(dt, untilComplete);
           this.exchangeProgress = 1;
           s.phase = "close";
           const n = this.station.index;
@@ -526,10 +554,30 @@ function newJourney(options = {}) {
               );
           this.passengers += s.boarding - s.alighting;
         }
-      }
-      if (passenger && s.phase === "close" && !this.onPlatform)
+        if (!passenger || s?.phase !== "close" || this.doorwayBlocked) return;
         this.toggleDoors();
-      if (s.phase === "locking" && this.doorsLocked) {
+      }
+      if (dt + 1e-9 < this.doorWarning) {
+        this.doorWarning -= dt;
+        return;
+      }
+      dt = timeLeft(dt, this.doorWarning);
+      this.doorWarning = 0;
+      this.doorProgress = Math.max(0, this.doorProgress - dt / closeSeconds);
+      if (s?.sensorTest && this.doorProgress <= 0.3 + 1e-9) {
+        s.sensorTest = false;
+        this.fault = {
+          id: "door",
+          title: "門鎖訊號異常",
+          action: "重新開門，等門全開後按復位",
+        };
+        this.doorProgress = 0.3;
+        return;
+      }
+      if (this.doorProgress > 1e-9) return;
+      this.doorProgress = 0;
+      this.doorSide = "closed";
+      if (s?.phase === "locking") {
         if (s.entry)
           this.recordStop({
             ...s.entry,
@@ -537,8 +585,9 @@ function newJourney(options = {}) {
             alighting: s.alighting,
             passengers: this.passengers,
           });
+        else this.originServed = true;
         this.service = null;
-        if (passenger && !this.onPlatform) {
+        if (passenger && !this.doorwayBlocked) {
           if (this.finished) this.toggleDoors();
           else this.setLever(1);
         }
@@ -554,12 +603,20 @@ function newJourney(options = {}) {
       }
       // Advance the platform and timetable with the same substeps as the
       // train, including when no cab is occupied or the frame rate drops.
-      if (dt === 0 && reduced) this.serviceDoors(0, true);
-      for (let remaining = dt; remaining > 1e-9; remaining -= 0.02) {
-        const step = Math.min(remaining, 0.02);
+      for (let remaining = dt; remaining > 1e-9;) {
+        // End the step exactly at lock before the automatic train can
+        // depart. Reduced motion only affects the key and cover animations.
+        const toLock =
+          this.controls.door === "closed" && this.doorProgress
+            ? this.doorWarning + this.doorProgress * closeSeconds
+            : Infinity;
+        const step = Math.min(remaining, 0.02, toLock);
+        remaining -= step;
         this.clock += step;
-        this.serviceDoors(step, reduced);
+        const service = this.service;
         if (this.ready) this.integrate(step);
+        // A service opened by this step's arrival starts at the step's end.
+        if (this.service === service) this.serviceDoors(step);
       }
     },
     integrate(dt) {
@@ -635,9 +692,6 @@ function newJourney(options = {}) {
         (this.acceleration * 0.012 - this.pitch) * (1 - Math.exp(-dt * 5));
     },
   };
-  if (passenger) {
-    train.service = { phase: "open", entry: null };
-    train.toggleDoors();
-  }
+  if (passenger) train.toggleDoors();
   return train;
 }

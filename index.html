@@ -232,7 +232,7 @@
     </main>
     <dialog id="ride" aria-label="雙節列車體驗">
       <div class="ridebar">
-        <button id="leave">回組立台</button>
+        <button id="leave" aria-label="回組立台"><span>回組立台</span></button>
         <select id="station" aria-label="車內位置">
           <option value="A">車頭駕駛台 A</option>
           <option value="salonA" selected>A 車客室</option>
@@ -242,7 +242,8 @@
           <option value="platform">月台</option>
           <option value="concourse">穿堂層</option>
         </select>
-        <button id="look">視角回正</button>
+        <button id="quickView" aria-keyshortcuts="C" title="切換駕駛與客室視角（C）">駕駛</button>
+        <button id="look" aria-label="視角回正"><span>視角</span>回正</button>
         <button id="journeyMenu">行程</button>
         <select id="cabView" aria-label="駕駛視角" hidden>
           <option value="seat">駕駛座</option>
@@ -381,6 +382,7 @@
     </dialog>
     <dialog id="instructions" aria-label="乘車與駕駛說明">
       <h2>乘車與駕駛</h2>
+      <p>按上方「客室／駕駛」、鍵盤 C 或手把十字鍵上，可在行進間切換視角。列車不會自動停車或接管，原來的段位和自動行車狀態會保留。乘客模式只能旁觀駕駛台。</p>
       <p>
         客室內可拖曳或用方向鍵環顧，按 V 回正。點按或長按「前進／後退」或用 W／S
         跟隨視角移動，A／D 橫移。轉身後可直達另一端的駕駛台。
@@ -401,7 +403,7 @@
         前窗與車外可展開「主控桿」。手把按 A 轉鑰匙、掀蓋或開關門，RB／LB 加減段，十字鍵下回 N，B 急停，Y 切換自動，X 鳴笛，右搖桿環顧，開始鍵暫停／繼續。故障依提示處理後按 R 復位。兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
       </p>
       <p>
-        列車到站停穩後，可在客室開啟車門、出月台，再由月台樓梯下到穿堂層。使用方向鍵環顧，用 W、A、S、D 或「前進／後退」移動。
+        車門開啟約 2.5 秒，關門前警示 1.5 秒，再用 3 秒關妥。等車門及月台門全開後，對準門口按住「前進」或用 W、A、S、D 可直接上下車。方塊乘客不會擋路；固定擋板與關閉的門不能穿過。停在門口或月台時，列車會等候。也可用「出月台／回車廂」快速移動。
       </p>
       <p><label><input type="checkbox" id="effects" checked /> 行駛與機械音效</label></p>
       <form method="dialog"><button class="primary">繼續體驗</button></form>

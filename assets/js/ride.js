@@ -161,7 +161,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   const keys = new Set();
   let view = "seat";
   let exterior, cabinObjects, transit, transfer;
+  let lastCab,
+    lastSaloon,
+    lastBell = 0;
   let location = "salonA";
+  const inCab = () => location === "A" || location === "B";
   let usedLever = false;
   const sound = drivingSound();
   let lastShadow = "";
@@ -180,6 +184,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       enter(options.mode === "passenger" ? "salonA" : options.end, options),
     leave,
     active: () => train,
+    switchView,
     request,
     pause() {
       train.paused = true;
@@ -248,9 +253,21 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function enter(start = "salonA", options) {
     clearInput();
     transfer = null;
+    lastCab = lastSaloon = null;
+    lastBell = 0;
     train = newJourney(
       options || { weather: $("weather").value, atp: $("protect").checked },
     );
+    if (train.scenario === "passenger") {
+      // The automatic driver's desk is powered, but its controls stay
+      // read-only. Only a human driver owns train.end.
+      Object.assign(train[train.assignedEnd], {
+        unlocked: true,
+        turn: 1,
+        open: true,
+        angle: 1,
+      });
+    }
     lastControls = lastAnnouncement = "";
     lastResult = null;
     $("feedback").hidden = true;
@@ -311,18 +328,18 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (canvas.hasPointerCapture(pointer))
       canvas.releasePointerCapture(pointer);
   }
-  function clearInput() {
+  function clearInput(resetClock = true) {
     cancelGesture();
     keys.clear();
     held = 0;
-    previous = 0;
+    if (resetClock) previous = 0;
   }
   function center(preset = "seat") {
     canvas.title = "";
-    view = train.end ? preset : "seat";
-    $("cabView").value = view;
-    yaw = train.end === "B" || (!train.end && foot > 0) ? Math.PI : 0;
-    pitch = train.end ? -0.274 : -0.13;
+    view = inCab() ? preset : "saloon";
+    $("cabView").value = inCab() ? view : "seat";
+    yaw = foot > 0 ? Math.PI : 0;
+    pitch = inCab() ? -0.31 : -0.13;
     if (location === "platform") yaw = 0.32;
     if (location === "concourse") {
       yaw = Math.PI;
@@ -344,27 +361,32 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
     request();
   }
-  function go(id) {
+  function go(id, quick = false) {
     if (transfer) return false;
     const guest = train.scenario === "passenger";
-    if (guest && (id === "A" || id === "B")) return false;
-    if (
-      id === "platform" &&
-      location !== "concourse" &&
-      (!train.station.arrived ||
-        train.controls.door === "closed" ||
-        train.doorProgress < 1)
-    )
+    const cab = id === "A" || id === "B";
+    if (id === "platform" && location !== "concourse" && !doorsPassable(train))
       return false;
     if (id === "concourse" && location !== "platform") return false;
-    if (train.moving && !guest) return false;
-    clearInput();
-    if (!train.changeEnd(id === "A" || id === "B" ? id : null)) {
+    if (
+      cab &&
+      ((train.assignedEnd && id !== train.assignedEnd) ||
+        (train.moving && id !== drivingEnd(train)))
+    ) {
       feedback("本次行程固定由 " + train.assignedEnd + " 端駕駛");
       return false;
     }
+    // Camera changes must not touch the active desk, brake pressure, ATP or
+    // ATO. Only an actual change of operating end resets the controller.
+    if (cab && !guest && id !== train.end && !train.changeEnd(id)) return false;
+    if (inCab()) lastCab = { end: location, view, yaw, pitch };
+    else if (quick && !train.onPlatform && !train.inDoorway) {
+      lastSaloon = { foot, lateral, yaw, pitch };
+    }
+    clearInput(false);
     location = id;
     train.onPlatform = !!stationPositions[id];
+    train.inDoorway = false;
     if (stationPositions[id]) {
       [foot, lateral] = stationPositions[id];
     } else {
@@ -373,26 +395,41 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
     $("target").hidden = true;
     canvas.style.cursor = "";
-    dialog.classList.toggle("inCab", !!train.end);
+    dialog.classList.toggle("inCab", cab);
     $("station").value = id;
-    center();
+    const preset = quick && cab && lastCab?.end === id ? lastCab : null;
+    center(preset?.view);
+    if (preset) ({ yaw, pitch } = preset);
+    if (quick && !cab) {
+      if (lastSaloon) ({ foot, lateral, yaw, pitch } = lastSaloon);
+      else if (train.station.arrived && (train.service || !train.doorsLocked)) {
+        // Look straight out through the middle doorway of the active car.
+        foot = saloonDoorCenters()[id === "salonA" ? 1 : 4];
+        yaw = -Math.PI / 2;
+        pitch = -0.19;
+      }
+    }
     refresh();
     return true;
+  }
+  function switchView() {
+    if (transfer || train.onPlatform || train.inDoorway) return;
+    const end = drivingEnd(train) || train.assignedEnd || facing();
+    const destination = inCab() ? "salon" + end : end;
+    if (go(destination, true)) canvas.focus({ preventScroll: true });
   }
   function facing() {
     return Math.cos(yaw) >= 0 ? "A" : "B";
   }
   function walk(forward, right = 0) {
     if (transfer || train.paused) return;
-    if (stationPositions[location]) {
-      const nextX = foot - forward * Math.cos(yaw) + right * Math.sin(yaw);
-      const nextY = lateral + forward * Math.sin(yaw) + right * Math.cos(yaw);
+    const dx = -forward * Math.cos(yaw) + right * Math.sin(yaw);
+    const dy = forward * Math.sin(yaw) + right * Math.cos(yaw);
+    if (location === "concourse") {
+      const nextX = foot + dx;
+      const nextY = lateral + dy;
       if (nextX > -13.66 && nextX < -11.32 && nextY > -4.59 && nextY < -2.55)
         return;
-      if (location === "platform") {
-        [foot, lateral] = walkPlatform(foot, lateral, nextX, nextY);
-        return;
-      }
       const x = clamp(nextX, -24, 24);
       const y = clamp(nextY, -8.9, -2.85);
       // Keep the walking camera on the landing rather than above the stairwell.
@@ -402,9 +439,42 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         foot = x;
         lateral = y;
       }
-    } else {
-      [foot, lateral] = walkAisle(foot, lateral, yaw, forward, right, deskX);
-      if (Math.abs(foot) === deskX) go(foot < 0 ? "A" : "B");
+      return;
+    }
+    const delta = platformOffset(train.position);
+    const step = walkBetweenCarAndPlatform(
+      train,
+      foot + (train.onPlatform ? delta : 0),
+      lateral,
+      dx,
+      dy,
+      deskX,
+    );
+    foot = step.x - (step.platform ? delta : 0);
+    lateral = step.y;
+    if (train.inDoorway && !step.inDoorway) $("feedback").hidden = true;
+    train.inDoorway = step.inDoorway;
+    train.onPlatform = step.platform;
+    location = step.platform
+      ? "platform"
+      : Math.abs(foot) < 0.8
+        ? "link"
+        : foot < 0
+          ? "salonA"
+          : "salonB";
+    // Crossing the doors is continuous: do not recenter the camera, drop a
+    // held movement key or cancel a touch gesture at either threshold.
+    if (
+      !step.platform &&
+      Math.abs(foot) === deskX &&
+      train.scenario !== "passenger"
+    ) {
+      const end = foot < 0 ? "A" : "B";
+      if (
+        (!train.assignedEnd || end === train.assignedEnd) &&
+        (!train.moving || train.end === end)
+      )
+        go(end);
     }
   }
   function resize() {
@@ -430,7 +500,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function operateDoors(side) {
     const old = train.controls.door;
     const message = train.toggleDoors(side);
-    if (old !== train.controls.door) sound.signal("door", 0.85);
+    if (old !== train.controls.door && !train.doorWarning)
+      sound.signal("door", 0.85);
     return message;
   }
   function commandLever(n) {
@@ -591,7 +662,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (ops.refresh(train, view, location, !!transfer))
       sound.signal("alarm", 1);
     const speed = Math.round(train.speed * 3.6);
-    if (train.end) drivingGuide(speed);
+    if (inCab()) drivingGuide(speed);
     if ($("speed").textContent !== String(speed))
       $("speed").textContent = speed;
     const trip =
@@ -621,7 +692,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       lastAnnouncement = announcement;
       $("report").textContent = "時速 " + speed + " 公里，" + route;
     }
-    const c = train.cab,
+    const c = inCab() ? train[location] : null,
       ready = train.ready;
     const state = [
       !!transfer,
@@ -645,6 +716,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       train.station.arrived,
       train.controls.door,
       train.doorsLocked,
+      train.inDoorway,
+      train.doorWarning > 0,
       train.tractionLock,
       train.controls.mode,
       train.doorProgress === 1,
@@ -654,25 +727,41 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     $("cabView").hidden = !c;
     $("look").hidden = !!c;
     const guest = train.scenario === "passenger";
-    $("station").disabled = !!transfer || (train.moving && !guest);
+    $("quickView").hidden = !!transfer || train.onPlatform;
+    $("quickView").disabled = train.inDoorway;
+    $("quickView").textContent = c ? "客室" : "駕駛";
+    $("quickView").title = (c ? "切換到客室" : "切換到駕駛視角") + "（C）";
+    $("station").disabled = !!transfer || (train.moving && !!c && !guest);
     for (const option of $("station").options)
       option.disabled =
         ["A", "B"].includes(option.value) &&
-        (guest || (!!train.assignedEnd && option.value !== train.assignedEnd));
+        ((!!train.assignedEnd && option.value !== train.assignedEnd) ||
+          (train.moving && option.value !== drivingEnd(train)));
     $("desk").hidden = guest && !train.onPlatform;
     $("walk").hidden = !!c || !!transfer;
     const stationReady = !!train.station.arrived && !train.moving;
-    const passenger = !train.end;
+    const passenger = !c;
     $("stationDoor").hidden =
       !passenger || guest || !stationReady || !!stationPositions[location];
+    $("stationDoor").disabled =
+      train.inDoorway ||
+      train.service?.phase === "exchange" ||
+      (train.controls.door !== "closed" && train.doorProgress < 1) ||
+      (train.controls.door === "closed" &&
+        !train.doorsLocked &&
+        train.fault?.id !== "door");
     $("stationDoor").textContent =
-      train.controls.door === "closed" ? "開車門" : "關車門";
+      train.doorWarning > 0
+        ? "警示中"
+        : train.controls.door === "closed"
+          ? train.doorsLocked || train.fault?.id === "door"
+            ? "開車門"
+            : "關門中"
+          : train.doorProgress < 1
+            ? "開門中"
+            : "關車門";
     $("exitStation").hidden =
-      !passenger ||
-      !stationReady ||
-      train.controls.door === "closed" ||
-      train.doorProgress < 1 ||
-      !!stationPositions[location];
+      !passenger || !doorsPassable(train) || !!stationPositions[location];
     $("downConcourse").hidden =
       !passenger || !stationReady || !stationPositions[location];
     $("downConcourse").textContent =
@@ -680,6 +769,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     let hint;
     if (c) {
       if (train.paused) hint = "已暫停　·　輕點畫面繼續";
+      else if (guest) hint = "乘客模式 · 自動駕駛中，按 C 返回客室";
       else if (train.fault)
         hint = train.fault.title + " · " + train.fault.action;
       else if (train.service)
@@ -724,15 +814,21 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
             : "salon" + car;
       $("desk").textContent = stationPositions[location]
         ? "回車廂"
-        : (train.assignedEnd || facing()) === "A"
+        : (train.assignedEnd || (train.moving ? train.end : facing())) === "A"
           ? "到車頭駕駛台"
           : "到車尾駕駛台";
-      hint =
-        location === "platform"
-          ? "月台　·　可前往樓梯下穿堂層"
+      hint = train.inDoorway
+        ? "門口　·　請繼續往客室或月台移動"
+        : location === "platform"
+          ? "月台　·　對準開啟的車門即可走回車廂"
           : location === "concourse"
             ? "穿堂層　·　拖曳環顧，W / S 前後移動"
-            : label + "　·　拖曳環顧，長按前進跟隨視角";
+            : doorsPassable(train)
+              ? label + "　·　對準開啟的車門，向前走到月台"
+              : label +
+                (train.end
+                  ? "　·　C 返回駕駛，空白鍵急停"
+                  : "　·　拖曳環顧，長按前進跟隨視角");
     }
     if (transfer) hint = "站內通行中";
     if (train.paused) hint = "已暫停　·　輕點畫面繼續";
@@ -753,7 +849,13 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       $("journeys").open
     )
       return;
-    const elapsed = previous ? Math.min((now - previous) / 1000, 0.4) : 0;
+    const doorMoving =
+      train.service?.phase === "exchange" ||
+      (!train.doorsLocked &&
+        (train.controls.door === "closed" || train.doorProgress < 1));
+    const elapsed = previous
+      ? Math.min((now - previous) / 1000, doorMoving ? 4.5 : 0.4)
+      : 0;
     const dt = Math.min(elapsed, 0.1);
     previous = now;
     const gamepad = ops.poll(train, dt);
@@ -767,13 +869,16 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       -1.4,
       1.4,
     );
-    if (!train.end) {
+    if (!inCab()) {
       const forward = held || Number(keys.has("w")) - Number(keys.has("s"));
       const right = Number(keys.has("d")) - Number(keys.has("a"));
       const stride = (dt * 3) / Math.max(1, Math.hypot(forward, right));
       if (forward || right) walk(forward * stride, right * stride);
     }
     train.tick(elapsed, reducedMotion.matches);
+    const bell = Math.ceil(train.doorWarning * 2);
+    if (bell && bell !== lastBell && !train.paused) sound.signal("door", 0.9);
+    lastBell = bell;
     ops.frame(train, now);
     // Idle traffic and weather can be expensive even before the first run.
     // Adapt the 3D buffer without scaling controls or instrument text.
@@ -785,22 +890,27 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     refresh();
     const portrait = clamp(1.2 - camera.aspect, 0, 0.85);
     const pose = {
-      seat: [7.28, -0.043, 2.962, 65],
+      // Lean towards the instruments once the upturned cover clears the
+      // sight line. When locked, keep the left-hand key within reach.
+      seat: [
+        7.37 + 0.115 * (train.cab?.angle ?? 1),
+        -0.11 + 0.09 * (train.cab?.angle ?? 1),
+        2.97,
+        65,
+      ],
+      saloon: [0, 0, 0, 68],
       angle: [7.42, 1.015, 3.105, 64],
       close: [7.62, -0.15, 2.93, 62],
       front: [8.02, 0, 3.12, 52],
       outside: [0, 0, 0, 47],
     }[view];
     const [along, across, height, baseFov] = pose;
-    camera.fov = train.end
+    camera.fov = inCab()
       ? Math.min(114, baseFov + portrait * (view === "front" ? 34 : 58))
       : clamp(68 + portrait * 36, 68, 104);
     camera.updateProjectionMatrix();
     camera.position.set(
-      foot +
-        (stationPositions[location]
-          ? Math.round(train.position / 500) * 500 - train.position
-          : 0),
+      foot + (stationPositions[location] ? platformOffset(train.position) : 0),
       lateral,
       location === "platform"
         ? stationPositions.platform[2]
@@ -809,13 +919,17 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           : 3.1,
     );
     let roll = 0;
-    if (train.end) {
-      const sign = carSign(train.end);
+    if (inCab()) {
+      const sign = carSign(location);
       // Keep the outboard key reachable at all viewport aspect ratios.
       const halfWidth = camera.aspect * Math.tan((camera.fov * Math.PI) / 360);
       const offset =
         view === "seat"
-          ? clamp(1.17 / halfWidth - 0.97, 0, 1.13)
+          ? clamp(
+              (0.96 - 0.17 * train[location].angle) / halfWidth - 0.81,
+              0,
+              1.13,
+            )
           : view === "front"
             ? 0
             : portrait * 0.43;
@@ -878,7 +992,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         camera.position.lerp(vec(-train.direction * 23, 4.9, 4.6), deep);
       camera.lookAt(focus);
     }
-    const outside = chasing || location === "platform";
+    const outside = chasing || (location === "platform" && lateral < -2.15);
     if (outside) exterior ??= outsideTrain(scene, blocks, uniforms);
     exterior?.(train, outside);
     for (const object of cabinObjects) object.visible = !chasing;
@@ -903,6 +1017,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       train.A.angle,
       train.B.angle,
       train.end,
+      location,
       train.notch,
       train.doorProgress,
       train.doorSide,
@@ -958,7 +1073,12 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     const c = train.cab,
       target = $("target");
     const id =
-      !c || train.paused || drag || view === "front" || view === "outside"
+      !inCab() ||
+      !c ||
+      train.paused ||
+      drag ||
+      view === "front" ||
+      view === "outside"
         ? null
         : !c.unlocked
           ? "key"
@@ -980,7 +1100,13 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     target.style.top = p.y + "px";
   }
   function pick(e) {
-    if (!train.end || view === "front" || view === "outside" || train.paused)
+    if (
+      !inCab() ||
+      !train.end ||
+      view === "front" ||
+      view === "outside" ||
+      train.paused
+    )
       return null;
     const r = canvas.getBoundingClientRect();
     const x = e.clientX - r.left,
@@ -1146,9 +1272,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     ["goB", -1],
   ]) {
     const b = $(id);
+    const trainX = () =>
+      foot + (train.onPlatform ? platformOffset(train.position) : 0);
     let start;
     b.onpointerdown = (e) => {
-      start = [foot, lateral];
+      start = [trainX(), lateral];
       b.setPointerCapture(e.pointerId);
       held = dir;
       request();
@@ -1160,9 +1288,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           held = 0;
         };
     b.onclick = (e) => {
-      if (train.end) return;
+      if (inCab()) return;
       const moved =
-        e.detail && start ? Math.hypot(foot - start[0], lateral - start[1]) : 0;
+        e.detail && start
+          ? Math.hypot(trainX() - start[0], lateral - start[1])
+          : 0;
       if (moved < 0.85) {
         walk(dir * (0.85 - moved));
         request();
@@ -1201,10 +1331,15 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     request();
   };
   $("desk").onclick = () => {
-    go(stationPositions[location] ? "salonA" : train.assignedEnd || facing());
+    go(
+      stationPositions[location]
+        ? "salonA"
+        : train.assignedEnd || (train.moving ? train.end : facing()),
+    );
     canvas.focus();
   };
   $("look").onclick = () => center();
+  $("quickView").onclick = switchView;
   $("cabView").onchange = (e) => {
     center(e.target.value);
     canvas.focus();
@@ -1252,15 +1387,33 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     else request();
   });
   dialog.addEventListener("keydown", (e) => {
-    if (
-      e.altKey ||
-      e.ctrlKey ||
-      e.metaKey ||
-      /SELECT|INPUT/.test(e.target.tagName)
-    )
-      return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key.toLowerCase();
-    if (train.end && !train.paused) {
+    if (
+      k === "c" &&
+      (e.target.tagName !== "INPUT" || e.target.type === "range")
+    ) {
+      if (!e.repeat) switchView();
+      e.preventDefault();
+      return;
+    }
+    if (/SELECT|INPUT/.test(e.target.tagName)) return;
+    if (
+      !inCab() &&
+      !train.paused &&
+      !train.onPlatform &&
+      train.scenario !== "passenger" &&
+      k === "o"
+    ) {
+      e.preventDefault();
+      if (!e.repeat) activateControl("door");
+      return;
+    }
+    if (
+      train.end &&
+      !train.paused &&
+      (inCab() || [" ", "n", "r", "h"].includes(k))
+    ) {
       // EB takes priority over camera and controller gestures. A later
       // pointerup must not replay a lever command, even once stopped.
       if (k === " " && train.ready && e.target.tagName !== "BUTTON") {
@@ -1294,7 +1447,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       return;
     }
     if (
-      !train.end &&
+      !inCab() &&
       (k.startsWith("arrow") || ["w", "s", "a", "d"].includes(k))
     ) {
       e.preventDefault();
@@ -1302,8 +1455,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       request();
       return;
     }
-    if (!train.end && k === "v") {
-      center();
+    if (k === "v") {
+      center(view === "front" ? "seat" : inCab() ? "front" : "seat");
       return;
     }
   });
