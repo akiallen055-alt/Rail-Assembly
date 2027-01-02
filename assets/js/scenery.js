@@ -210,24 +210,11 @@ function buildRoute(scene, kit, blocks, uniforms) {
     scene.environment = map;
     // The model uses Z up; the equirectangular loader expects Y up.
     scene.environmentRotation.x = Math.PI / 2;
-    scene.environmentIntensity = 0.64;
   });
   // Use the same view ray for the sky and for distant fog. A solid fog colour
   // leaves pale silhouettes when a tile disappears against the hills.
   const skyAngle = { value: 0 };
-  const sampleSky = `
-    uniform sampler2D routeSky;
-    uniform float skyAngle;
-    vec3 horizon(vec3 ray){
-      vec3 d=normalize(ray);
-      float u=fract(.5-(atan(d.y,d.x)-skyAngle)/6.2831853);
-      float v=.479+asin(clamp(d.z,-1.,1.))/3.14159265;
-      float seam=.5*(1.-smoothstep(.0,.024,min(u,1.-u)));
-      vec3 c=texture2D(routeSky,vec2(u,v)).rgb;
-      if(seam>0.) c=mix(c,texture2D(routeSky,vec2(1.-u,v)).rgb,seam);
-      return c;
-    }
-  `;
+  const sampleSky = routeSkyShader;
   const skyUniforms = { routeSky: { value: sky }, skyAngle };
   const panorama = new THREE.Mesh(
     new THREE.SphereGeometry(360, 32, 24),
@@ -359,6 +346,17 @@ function buildRoute(scene, kit, blocks, uniforms) {
   waterMap.wrapT = THREE.RepeatWrapping;
   waterMap.repeat.y = 12;
   const water = new THREE.MeshBasicMaterial({ map: waterMap });
+  const lighting = buildRouteLighting(
+    scene,
+    skyUniforms,
+    sun,
+    fill,
+    grass,
+    leaves,
+    water,
+    ballast,
+  );
+  const nightWindows = new THREE.MeshBasicMaterial();
   const tiles = [];
   for (let i = -5; i < 5; i++) {
     const river = i === -2;
@@ -367,7 +365,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
     const tile = new THREE.Group();
     corridor.add(tile);
     tiles.push(tile);
-    const { put: piece, finish } = batch(tile, false);
+    let { put: piece, finish } = batch(tile, false);
     function put(color, x, y, z, w, d, h, angle = 0, ...rest) {
       const p = trackFrame(i * 100 + x, y);
       const [rx, ry, rz] = typeof angle === "number" ? [0, angle, 0] : angle;
@@ -395,20 +393,22 @@ function buildRoute(scene, kit, blocks, uniforms) {
       const crossing = river && Math.abs(x) < 35;
       if (!crossing)
         span(downtown ? 0x777b69 : 0x516c3c, x, 0, -7, 230, 1, grass);
-      if (!crossing)
-        for (const side of [-1, 1]) {
-          const y = 2.1 + side * 8.1;
-          if (station && side === -1) {
-            // A pedestrian forecourt keeps the stairs and columns off the road.
-            span(0xa6aca6, x, y, -6.43, 9.4, 0.16, ballast);
-            put(0x868d88, x, y, -6.34, 0.04, 9.4, 0.016);
-            continue;
-          }
-          span(0x495056, x, y, -6.43, 5.75, 0.14, ballast);
-          span(0xc7c6ac, x, y + side * 2.65, -6.32, 0.136, 0.018);
-          span(0xb3b4a7, x, y + side * 2.96, -6.28, 0.19, 0.23);
-          put(0xe0d09c, x, y, -6.32, 2.38, 0.117, 0.014);
+      for (const side of [-1, 1]) {
+        if (crossing && side === -1) continue;
+        const y = 2.1 + side * 8.1;
+        if (station && side === -1) {
+          // A pedestrian forecourt keeps the stairs and columns off the road.
+          span(0xa6aca6, x, y, -6.43, 9.4, 0.16, ballast);
+          put(0x868d88, x, y, -6.34, 0.04, 9.4, 0.016);
+          continue;
         }
+        span(0x495056, x, y, -6.43, 5.75, 0.14, ballast);
+        span(0xc7c6ac, x, y + side * 2.65, -6.32, 0.136, 0.018);
+        span(0xb3b4a7, x, y + side * 2.96, -6.28, 0.19, 0.23);
+        put(0xe0d09c, x, y, -6.32, 2.38, 0.117, 0.014);
+        span(0xa3a9a5, x, y + 3.86 * side, -6.37, 1.72, 0.19);
+        if (crossing) span(0x75898e, x, y, -6.68, 6.15, 0.43);
+      }
       span(0x8e9799, x, 2.1, -0.65, 8.45, 0.95);
       span(0x66787c, x, 2.1, -1.25, 6.05, 0.4);
       // Cable troughs and the segmented maintenance path between the tracks.
@@ -545,6 +545,20 @@ function buildRoute(scene, kit, blocks, uniforms) {
         }
       }
     }
+    finish();
+    // Hide expensive outdoor vegetation and facades behind the tunnel walls.
+    const neighborhood = new THREE.Group();
+    tile.add(neighborhood);
+    tile.userData.neighborhood = neighborhood;
+    ({ put: piece, finish } = batch(neighborhood, false));
+    // Cantilevered street lights along the boulevard. The footings sit on the
+    // far curb rather than in the scooter or pedestrian lanes.
+    for (const x of [-34, 0, 34]) {
+      put(0x626d73, x, 13.17, -2.62, 0.122, 0.122, 7.38);
+      put(0x8c9799, x, 12.44, 1.17, 0.12, 1.58, 0.12, [-0.17, 0, 0]);
+      put(0x404d54, x, 11.66, 1.26, 0.49, 1.02, 0.18);
+      put(0xffe4ad, x, 11.66, 1.16, 0.38, 0.83, 0.037, 0, undefined, glow);
+    }
     if (river) {
       // Along the river bank: low flood walls, cycle path lights and a section
       // of red truss road bridge off to one side.
@@ -643,6 +657,21 @@ function buildRoute(scene, kit, blocks, uniforms) {
         const tint = [0xe7dccb, 0xdbe6eb, 0xead2c0, 0xf8f7e8][j % 4];
         for (let l = 0; l < levels; l++)
           put(tint, x, y, 12 * l - 0.5, 13, 13, 12, 0, building, facade);
+        for (let floor = 0; floor < levels * 4; floor++)
+          for (let pane = -2; pane <= 2; pane++)
+            if ((floor * 7 + 2 * pane + j * 3 + i + 10) % 9 < 3)
+              put(
+                0xffde99,
+                x + pane * 2.48,
+                y - s * 6.515,
+                -4.68 + floor * 3,
+                1.42,
+                0.03,
+                1.17,
+                0,
+                undefined,
+                nightWindows,
+              );
         const top = levels * 12 - 6.5;
         put(0x7b8587, x, y, top, 13.3, 13.3, 0.38);
         put(0xc5c6bd, x, y, top + 1.1, 6.2, 5.8, 2.2);
@@ -682,6 +711,8 @@ function buildRoute(scene, kit, blocks, uniforms) {
   }
 
   const platform = new THREE.Group();
+  scene.userData.platform = platform;
+  platform.name = "stationPlatform";
   corridor.add(platform);
   const deck = batch(platform);
   // Thin structural slab and tile finish, in four spans around a clear stairwell.
@@ -758,6 +789,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
     sampleSky,
   );
   const updateSignals = buildRouteSignals(corridor, kit);
+  const updateCity = buildRouteCity(corridor, platform, kit);
   const surfaces = new Set();
   corridor.traverse(({ material }) => {
     if (material?.fog && !material.transparent) surfaces.add(material);
@@ -786,9 +818,9 @@ function buildRoute(scene, kit, blocks, uniforms) {
           "#include <fog_fragment>",
           `
         #include <fog_fragment>
-        if(vFogDepth>98.){
+        if(vFogDepth>routeVisibility*.5){
           vec3 farColor=linearToOutputTexel(vec4(horizon(skyRay),1.)).rgb;
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,farColor,smoothstep(98.,188.,vFogDepth));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,farColor,smoothstep(routeVisibility*.5,routeVisibility*.91,vFogDepth));
         }
       `,
         );
@@ -807,9 +839,10 @@ function buildRoute(scene, kit, blocks, uniforms) {
     corridor.position.set(-cameraFrame.x, -cameraFrame.y, 0);
     skyAngle.value = scene.environmentRotation.z =
       Math.PI / 2 - cameraFrame.yaw;
-    sun.position
-      .set(-13, 24, 18)
-      .applyAxisAngle(sun.shadow.camera.up, -cameraFrame.yaw);
+    const weather = lighting(train, cameraFrame.yaw);
+    nightWindows.visible = weather.day < 0.76;
+    nightWindows.color.setScalar(0.1 + (1 - weather.day) * 0.78);
+    const cityMoving = updateCity(train, nearest, weather);
     platform.position.set(stop.x, stop.y, 0);
     platform.rotation.z = stop.yaw;
     concourse.visible = Math.abs(x - nearest * 500) < 80;
@@ -848,8 +881,11 @@ function buildRoute(scene, kit, blocks, uniforms) {
       const cycle = Math.round(gap / 1000);
       tile.position.x = -cycle * period;
       tile.visible = Math.abs(gap - cycle * 1000) < 300;
+      tile.userData.neighborhood.visible =
+        routeTunnelDepth(x + gap - cycle * 1000) < 0.5 &&
+        Math.abs(gap - cycle * 1000) < weather.fogFar + 95;
     });
-    return trafficMoving;
+    return trafficMoving || cityMoving;
   };
 }
 
@@ -1349,7 +1385,8 @@ function buildTraffic(scene, blocks, uniforms, kit, skyUniforms, sampleSky) {
         `
         if(lens) res=trailing ? vec3(1.,.08,.025) : vec3(1.,.99,.87);
         vec3 farColor=linearToOutputTexel(vec4(horizon(skyRay),1.)).rgb;
-        gl_FragColor=vec4(mix(res,farColor,smoothstep(68.,185.,length(skyRay))),1.);
+        if(!lens) res*=mix(.44,1.,daylight*(1.-bore)+bore*.36);
+        gl_FragColor=vec4(mix(res,farColor,smoothstep(routeVisibility*.34,routeVisibility*.90,length(skyRay))),1.);
       `,
       );
     const mesh = new THREE.Mesh(geometry, material);

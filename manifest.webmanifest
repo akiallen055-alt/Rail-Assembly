@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "軌道車輛 · 3D 組立與模擬駕駛",
+  "short_name": "軌道組立台",
+  "description": "拆解雙節列車、觀察機構作動、練習零件辨識與模擬駕駛。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf2f2",
+  "theme_color": "#102832",
+  "icons": [
+    { "src": "./rail-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./rail-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

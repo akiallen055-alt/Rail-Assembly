@@ -1,0 +1,257 @@
+/* The catalog, inspection tools and exercises share one sidebar. */
+main > aside {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.benchTabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.22fr 1fr;
+  border-bottom: 1px solid var(--line);
+  background: #f5f8f8;
+}
+.benchTabs button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 0;
+  color: #4d646c;
+  font-size: 14px;
+}
+.benchTabs button:hover {
+  background: #ecf4f3;
+}
+.benchTabs button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--b);
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--b);
+}
+.benchTabs button:focus-visible {
+  outline-offset: -4px;
+}
+#catalogTools {
+  flex: none;
+  padding-block: 11px;
+}
+#searchBar {
+  flex: none;
+}
+#list {
+  min-height: 78px;
+  scrollbar-width: thin;
+}
+#list .item code {
+  white-space: nowrap;
+}
+#list .item button:first-child {
+  min-width: 0;
+}
+#list .item span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#list > .crossResults {
+  grid-column: 1 / -1;
+}
+.crossHeading {
+  padding: 10px 6px 7px;
+  font-size: 12px;
+  color: #516870;
+}
+.crossHit {
+  display: block;
+  width: 100%;
+  padding: 9px 22px 9px 7px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+  position: relative;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  white-space: normal;
+}
+.crossHit small {
+  display: block;
+  color: #41666c;
+  font-size: 12px;
+}
+.crossHit::after {
+  content: "›";
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 21px;
+  color: var(--b);
+}
+.benchPanel {
+  padding: 14px;
+  font-size: 14px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.benchPanel button,
+.benchPanel select {
+  padding: 7px 6px;
+  font-size: 14px;
+  min-width: 0;
+}
+.benchHeading,
+.benchLine,
+.benchSwitch,
+.benchRange {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.benchHeading {
+  justify-content: space-between;
+  margin-bottom: 9px;
+  font-size: 16px;
+}
+.benchHeading span,
+#clearInspection,
+#stepCount {
+  font-size: 12px;
+  color: var(--b);
+}
+#clearInspection {
+  border: 0;
+  padding: 3px 4px;
+}
+.benchHeading:not(:first-child) {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 15px;
+}
+.benchLine > :is(select, button, progress) {
+  flex: 1;
+}
+#cutAxis,
+#lessonGroup {
+  flex: 1.35;
+}
+.benchRange,
+.benchSwitch {
+  margin-top: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.benchRange input,
+.benchPanel progress {
+  accent-color: var(--b);
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+}
+.benchRange output {
+  min-width: 4ch;
+  text-align: right;
+  color: var(--b);
+  font: 13px monospace;
+}
+.benchSwitch input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--b);
+}
+.benchNote,
+#lessonFeedback {
+  margin: 8px 0 0;
+  color: #45606a;
+  font-size: 13px;
+  line-height: 1.52;
+}
+.mechanismChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.mechanismChoices button {
+  padding-inline: 1px;
+}
+.mechanismChoices button[aria-pressed="true"] {
+  background: #def1ed;
+  border-color: #438c80;
+  color: #095850;
+  font-weight: 700;
+}
+#motionControls .benchLine,
+#startLesson {
+  margin-top: 12px;
+}
+#startLesson {
+  width: 100%;
+}
+#lessonSession > .benchLine:first-child {
+  margin-block: 6px;
+}
+#lessonFeedback {
+  margin: 7px 0;
+  padding: 6px 8px;
+  background: #eff6f5;
+  border-left: 3px solid #60a096;
+  color: #165448;
+}
+#lessonFeedback.warn {
+  background: #fff3e8;
+  color: #933a18;
+  border-color: #dc713d;
+}
+#answerLesson {
+  flex: 1.7;
+}
+#lessonPanel:not([hidden]) ~ #list .see {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 600px) {
+  .benchPanel,
+  #catalogTools {
+    padding: 7px 10px;
+  }
+  #lessonPanel .benchLine {
+    margin-block: 3px;
+  }
+  .benchHeading:not(:first-child) {
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+  .benchTabs button,
+  .benchPanel :is(button, select) {
+    padding-block: 5px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  #catalogTools .row button,
+  #search {
+    min-height: 36px;
+  }
+  #lessonFeedback {
+    margin: 4px 0;
+    padding-block: 3px;
+  }
+  #lessonPrompt {
+    font-size: 13px;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .benchPanel,
+  #catalogTools {
+    padding: 6px;
+  }
+  .benchLine {
+    gap: 4px;
+  }
+  .benchTabs button,
+  .benchPanel :is(button, select),
+  #catalogTools .row button {
+    min-height: 32px;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+}

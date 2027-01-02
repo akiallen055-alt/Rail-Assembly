@@ -26,6 +26,101 @@ function cabGroup(parent, x = 0, y = 0, z = 0, tilt = 0) {
   return g;
 }
 
+// A single instanced layer on the inclined glass. The wiper clears beads in
+// spindle coordinates, so its swept area stays registered from every seat.
+function windscreenRain(plane, windshield) {
+  const count = 1750;
+  const uniforms = {
+    seconds: { value: 0 },
+    flow: { value: 0 },
+    light: { value: 1 },
+    phase: { value: -1 },
+    refill: { value: 0 },
+  };
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+    vertexShader: `
+      uniform float seconds, flow, phase, refill;
+      varying vec2 bead;
+      varying float opacity;
+      void main(){
+        // Stable, independent droplet seeds; no CPU geometry uploads.
+        vec4 seed=fract(sin((float(gl_InstanceID)+1.)*vec4(10.1,21.7,12.7,5.9))*4375.25);
+        float cycle=seconds*(.18+.7*seed.z)+seed.w*7.;
+        float age=fract(cycle);
+        vec2 p=(fract(seed.xy+floor(cycle)*vec2(.618,.414))-.5)*vec2(2.1,1.04);
+        float run=smoothstep(.72,.98,seed.z)*age*age;
+        p.y-=run*(.16+.07*flow);
+        p.x+=.004*run*sin(13.*age);
+        opacity=smoothstep(0.,.08,age)*(1.-smoothstep(.83,1.,age));
+        vec2 rel=p-vec2(.602,-.47);
+        float radius=length(rel);
+        float angle=atan(-rel.x,rel.y);
+        if(phase>=0. && radius<.827 && radius>.03 && angle>-.03 && angle<1.35){
+          // Most recent crossing on either the forward or the return stroke.
+          float crossing=acos(clamp(1.-(angle+.03)/.655,-1.,1.));
+          if(phase>=crossing){
+            float since=min(mod(phase-crossing,6.2831853),mod(phase+crossing,6.2831853));
+            opacity*=smoothstep(.48,4.8,since+refill);
+          }
+        }
+        bead=vec2(position.x*2.,(position.y+.5)*(2.+run*15.)-1.);
+        vec2 pos=p+bead*(.0018+.0051*seed.w*seed.w);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,0.,1.);
+      }`,
+    fragmentShader: `
+      uniform float light;
+      varying vec2 bead;
+      varying float opacity;
+      void main(){
+        float d=length(bead);
+        float edge=smoothstep(.38,.82,d);
+        float glare=1.-smoothstep(.04,.46,length(bead-vec2(-.32,.43)));
+        float trace=(1.-smoothstep(.02,.36,abs(bead.x)))*smoothstep(.5,1.,bead.y)
+          *(1.-smoothstep(1.,13.,bead.y));
+        float alpha=(.13+.34*edge+.43*glare)*(1.-smoothstep(.74,1.,d))+.19*trace;
+        vec3 rgb=mix(vec3(.025,.07,.095),vec3(.79,.93,1.)*light,
+          clamp(.45-.85*bead.y+glare,0.,1.));
+        gl_FragColor=vec4(rgb,alpha*opacity);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1),
+    material,
+    count,
+  );
+  mesh.name = "Windscreen rain";
+  mesh.rotation.copy(windshield.rotation);
+  mesh.position.x = 0.003;
+  mesh.renderOrder = 2;
+  mesh.frustumCulled = false;
+  plane.add(mesh);
+  let lastSweep = -Infinity;
+  return (train, phase) => {
+    mesh.visible =
+      train.weather === "rain" && routeTunnelDepth(train.position) <= 0.5;
+    if (!mesh.visible) return;
+    mesh.count = train.lowPower ? 600 : count;
+    const hour = train.hour ?? 12;
+    uniforms.light.value = clamp(
+      0.48 + 0.68 * Math.sin(((hour - 6) * Math.PI) / 12),
+      0.25,
+      1,
+    );
+    uniforms.seconds.value = train.clock;
+    uniforms.flow.value = train.speed / 22;
+    if (lastSweep > train.clock) lastSweep = -Infinity;
+    if (phase != null) {
+      lastSweep = train.clock;
+      uniforms.phase.value = phase;
+    }
+    uniforms.refill.value = Math.min(5, (train.clock - lastSweep) * 4.35);
+  };
+}
+
 function buildWindscreen(shell, kit, glass, car) {
   const plane = cabGroup(shell, -8.84, 0, 3.116, 0.244);
   const { put, finish } = kit.batch(shell);
@@ -78,6 +173,7 @@ function buildWindscreen(shell, kit, glass, car) {
   const windshield = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.04), glass);
   windshield.rotation.set(Math.PI / 2, 0, Math.PI / 2, "ZXY");
   plane.add(windshield);
+  const rain = windscreenRain(plane, windshield);
   // Very light condensation at the seals. Keep the line of sight clear and
   // use a separate transparent surface so the demister affects only this cab.
   const mist = kit.display(plane, 0.002, 0, 0, 2.1, 1.04, 0, 512);
@@ -135,9 +231,9 @@ function buildWindscreen(shell, kit, glass, car) {
     const sweep = powered && controls.wiper;
     if (sweep) started ??= train.clock;
     else started = undefined;
-    pivot.rotation.x = sweep
-      ? 0.655 * (1 - Math.cos((train.clock - started) * 4.35))
-      : 0;
+    const phase = sweep ? (train.clock - started) * 4.35 : null;
+    pivot.rotation.x = sweep ? 0.655 * (1 - Math.cos(phase)) : 0;
+    rain(train, phase);
     mist.mesh.visible = !(powered && controls.demister);
   };
   const number = kit.display(plane, 0.754, 0, 0, 0.304, 0.162, 0, 384);
@@ -987,11 +1083,14 @@ function buildDesk(shell, kit, car) {
     const lit = [
       open && (side === "both" || side === "left"),
       open && (side === "both" || side === "right"),
-      controls.alarm || train.notch === -4,
-      open || train.speed * 3.6 > train.speedLimit || !controls.power,
+      controls.alarm || train.notch === -4 || train.fault || train.atpActive,
+      open ||
+        train.speed * 3.6 > train.speedLimit ||
+        !controls.power ||
+        train.tractionLock,
       !train.tractionLock && train.ready && train.notch !== -4,
       controls.power,
-      controls.reset,
+      controls.reset || train.fault,
       controls.confirm,
       controls.horn,
     ];
@@ -1066,6 +1165,9 @@ function buildDesk(shell, kit, car) {
       train.speed * 3.6 > train.speedLimit,
       train.doorProgress > 0,
       train.doorSide,
+      train.fault?.id,
+      train.atpActive,
+      train.tractionLock,
       ...Object.values(controls),
     ].join();
     if (controlState !== lastControls) {
@@ -1099,14 +1201,20 @@ function paintInstruments(screens, gauge, train, on, car) {
     overspeed = train.speed * 3.6 > limit,
     braking = speed > target + 2;
   const open = controls.door !== "closed" || train.doorProgress > 0;
+  const warning = train.fault?.title ?? (train.atpActive ? "ATP 超速制動" : "");
+  const service = train.service?.phase;
+  const exchange = Math.round(train.exchangeProgress * 100);
+  const platform = train.platformSide === "left" ? "左側" : "右側";
   const doorState =
-    controls.door === "closed"
-      ? open
-        ? "關門中"
-        : "門已鎖"
-      : { left: "左門開", right: "右門開", both: "車門開" }[
-          cabDoorSide(car, controls.door)
-        ];
+    train.fault?.id === "door"
+      ? "門鎖異常"
+      : controls.door === "closed"
+        ? open
+          ? "關門中"
+          : "門已鎖"
+        : { left: "左門開", right: "右門開", both: "車門開" }[
+            cabDoorSide(car, controls.door)
+          ];
   // A one-metre change on the PIS should not reupload the two other LCD
   // textures or the pressure gauge. Match precision to each readout.
   const keys = [
@@ -1116,11 +1224,22 @@ function paintInstruments(screens, gauge, train, on, car) {
       controls.alarm,
       doorState,
       train.mode,
+      warning,
       Math.round(train.effort * 100),
       Math.round(train.pressure * 100),
     ],
-    [speed, limit, target, overspeed],
-    [station.name, station.arrived, station.remaining, braking],
+    [speed, limit, target, overspeed, train.atp, train.atpActive],
+    [
+      station.name,
+      station.arrived,
+      station.remaining,
+      braking,
+      service,
+      exchange,
+      platform,
+      train.finished,
+      train.fault?.id,
+    ],
   ];
   screens.forEach((screen, i) => {
     const key = on ? keys[i].join() : "off";
@@ -1133,11 +1252,22 @@ function paintInstruments(screens, gauge, train, on, car) {
     ctx.fillStyle = "#0b1316";
     ctx.fillRect(0, 0, 512, 360);
     if (on) {
-      ctx.fillStyle = "#14353e";
+      ctx.fillStyle =
+        (i === 0 && warning) || (i === 1 && train.atpActive)
+          ? "#91321e"
+          : "#14353e";
       ctx.fillRect(0, 0, 512, 48);
       ctx.fillStyle = "#bce9e7";
       ctx.font = "bold 29px sans-serif";
-      ctx.fillText(["TCMS   /   " + car, "ATP", "PIS    /    路線"][i], 19, 34);
+      ctx.fillText(
+        [
+          "TCMS   /   " + car,
+          train.atp ? "ATP   開啟" : "ATP   關閉",
+          "PIS    /    路線",
+        ][i],
+        19,
+        34,
+      );
       ctx.textAlign = "right";
       ctx.fillStyle = i === 1 && overspeed ? "#ff967e" : "#e5f1dd";
       ctx.fillText(
@@ -1151,19 +1281,34 @@ function paintInstruments(screens, gauge, train, on, car) {
       );
       ctx.textAlign = "left";
       if (i === 0) {
-        ctx.font = "bold 68px sans-serif";
+        ctx.font = warning ? "bold 53px sans-serif" : "bold 68px sans-serif";
         ctx.fillStyle =
-          controls.alarm || train.notch === -4
+          warning || controls.alarm || train.notch === -4
             ? "#ff7860"
             : train.notch < 0
               ? "#ffbd76"
               : "#e3f5e4";
         ctx.fillText(
-          !controls.power ? "備用供電" : controls.alarm ? "警報" : train.mode,
+          warning ||
+            (!controls.power
+              ? "備用供電"
+              : controls.alarm
+                ? "警報"
+                : train.mode),
           21,
-          130,
+          warning ? 108 : 130,
           460,
         );
+        if (warning) {
+          ctx.fillStyle = "#ffdf99";
+          ctx.font = "bold 30px sans-serif";
+          ctx.fillText(
+            train.fault?.action ?? "降至限速以下，自動解除",
+            22,
+            152,
+            465,
+          );
+        }
         for (const [j, label, level] of [
           [0, "牽引", train.effort],
           [1, "制動", train.pressure],
@@ -1190,7 +1335,7 @@ function paintInstruments(screens, gauge, train, on, car) {
         ctx.fillStyle = controls.power ? "#8ddfbe" : "#ffb977";
         ctx.fillText(controls.power ? "主電源" : "備用電源", 22, 336);
         ctx.fillStyle = open ? "#ffbb60" : "#8ddfbe";
-        ctx.fillText(doorState, 333, 336);
+        ctx.fillText(doorState, 333, 336, 158);
       } else if (i === 1) {
         ctx.save();
         ctx.translate(256, 263);
@@ -1230,11 +1375,20 @@ function paintInstruments(screens, gauge, train, on, car) {
         ctx.fill();
         ctx.restore();
         ctx.font = "bold 124px monospace";
-        ctx.fillStyle = overspeed ? "#ff7255" : braking ? "#ffbe7a" : "#eef4e5";
+        ctx.fillStyle =
+          overspeed || train.atpActive
+            ? "#ff7255"
+            : braking
+              ? "#ffbe7a"
+              : "#eef4e5";
         ctx.fillText(speed, 0, -3);
         ctx.font = "bold 32px sans-serif";
         ctx.fillStyle = braking ? "#ffbe7a" : "#75e2ed";
-        ctx.fillText("目標  " + target + "  km/h", 0, 68);
+        ctx.fillText(
+          train.atpActive ? "ATP   自動制動中" : "目標  " + target + "  km/h",
+          0,
+          68,
+        );
         ctx.restore();
       } else {
         ctx.fillStyle = "#eff2e6";
@@ -1242,19 +1396,33 @@ function paintInstruments(screens, gauge, train, on, car) {
         ctx.fillText(station.name, 23, 158, 462);
         ctx.fillStyle = "#243941";
         ctx.fillRect(26, 196, 454, 13);
-        ctx.fillStyle = braking ? "#ffbd76" : "#85dbb5";
+        ctx.fillStyle =
+          braking || service === "locking" ? "#ffbd76" : "#85dbb5";
         ctx.fillRect(
           26,
           196,
           454 *
-            (station.arrived ? 1 : clamp(1 - station.remaining / 500, 0, 1)),
+            (service === "exchange"
+              ? train.exchangeProgress
+              : station.arrived
+                ? 1
+                : clamp(1 - station.remaining / 500, 0, 1)),
           13,
         );
+        const instruction = {
+          open: platform + "開門",
+          exchange: "上下車 " + exchange + "%",
+          close: "請關門",
+          locking: train.fault?.id === "door" ? "檢查門鎖" : "車門鎖閉中",
+        }[service];
         ctx.font = "bold 67px monospace";
         ctx.fillText(
-          station.arrived ? "已到站" : station.remaining + " m",
+          station.arrived
+            ? (instruction ?? (train.finished ? "行程結束" : "已到站"))
+            : station.remaining + " m",
           23,
           306,
+          460,
         );
         if (braking && !station.arrived) {
           ctx.font = "bold 43px sans-serif";

@@ -1,0 +1,626 @@
+/* Control centre shares the workshop's enamel, teal and signal-lime colours. */
+header #gameMenu,
+#journeys #startTrip {
+  color: #0e3035;
+  background: #c4e662;
+  border-color: #daf390;
+  font-weight: 750;
+}
+header #driveCab {
+  background: #285963;
+  color: white;
+  border-color: #58868d;
+}
+#journeys {
+  --ink: #12313d;
+  color: var(--ink);
+  background: #f5f8f7;
+  width: min(760px, 96vw);
+  padding: 0;
+  max-height: 94dvh;
+  overflow: auto;
+  border: 1px solid #8ea7a8;
+  font-size: 14px;
+}
+#journeys::backdrop {
+  background: #071d29b3;
+  backdrop-filter: blur(4px);
+}
+#journeys button {
+  float: none;
+}
+.journeyTop,
+.journeyActions,
+.gameSettings,
+.tripSwitches {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.journeyTop,
+.journeyActions {
+  background: var(--ink);
+  padding: 13px 20px;
+  color: white;
+  position: sticky;
+  z-index: 2;
+}
+.journeyTop {
+  top: 0;
+}
+.journeyTop h2 {
+  margin: 0 auto 0 0;
+  font-size: 20px;
+  letter-spacing: 0.07em;
+}
+.journeyTop button,
+.journeyActions button {
+  background: #244653;
+  border-color: #52727d;
+  padding: 7px 14px;
+}
+.journeyTop [aria-pressed="true"] {
+  color: #c4e662;
+  border-color: #badc5a;
+}
+#closeJourneys {
+  font: 23px/1 system-ui;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+}
+.journeyActions {
+  bottom: 0;
+  justify-content: flex-end;
+}
+.journeyActions:has(> [hidden] + [hidden]) {
+  display: none;
+}
+.journeyActions #startTrip {
+  min-width: 162px;
+  padding: 10px 17px;
+}
+#setupPane,
+#recordsPane {
+  padding: 18px 20px;
+}
+#modeChoices,
+.tripGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#modeChoices {
+  counter-reset: modes;
+}
+#modeChoices button {
+  text-align: left;
+  white-space: normal;
+  position: relative;
+  padding: 12px 13px;
+  border: 1px solid #bbcecb;
+  counter-increment: modes;
+}
+#modeChoices button:before {
+  content: counter(modes, decimal-leading-zero);
+  float: right;
+  color: #5d8284;
+  font: 600 13px/1.7 monospace;
+}
+#modeChoices b {
+  font-size: 16px;
+}
+#modeChoices small,
+#scoreRows small {
+  display: block;
+  line-height: 1.45;
+  color: #567176;
+  margin-top: 3px;
+  font-size: 12px;
+}
+#modeChoices [aria-pressed="true"] {
+  background: #0d6668;
+  color: white;
+  border-color: #085153;
+  box-shadow: inset 0 -4px #b3d94a;
+}
+#modeChoices [aria-pressed="true"]:before {
+  color: #d4ee89;
+}
+#modeChoices [aria-pressed="true"] small {
+  color: #e0f3ef;
+}
+.tripGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 12px;
+}
+.tripGrid label {
+  font-size: 12px;
+  color: #486469;
+}
+.tripGrid select,
+.tripGrid input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid #bacfcd;
+  border-radius: 6px;
+  color: var(--ink);
+  background: white;
+  margin-top: 5px;
+  font-size: 14px;
+  padding: 6px;
+}
+.tripGrid :disabled {
+  background: #e5eeeb;
+  opacity: 0.82;
+}
+.gameSettings,
+.tripSwitches {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+#journeys input[type="checkbox"] {
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+  accent-color: #087170;
+  width: 17px;
+  height: 17px;
+}
+#itinerary {
+  margin-top: 12px;
+  color: #0c6b68;
+  font-weight: 600;
+  font-size: 13px;
+}
+.gameSettings {
+  border-top: 1px solid #c9d8d7;
+  padding-top: 12px;
+  margin-top: 14px;
+  gap: 7px 12px;
+}
+.gameSettings :is(select, button) {
+  padding: 6px 10px;
+}
+.tripNote {
+  color: #49696e;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+#summary {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b6466;
+}
+#schedule {
+  margin-top: 12px;
+}
+#schedule summary {
+  cursor: pointer;
+  color: #0c6868;
+  font-weight: bold;
+}
+#schedule .tableWrap {
+  max-height: 32dvh;
+}
+.tableWrap {
+  overflow-x: auto;
+}
+#recordsPane table {
+  margin-top: 13px;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: right;
+}
+#recordsPane :is(th, td) {
+  padding: 8px;
+  border-bottom: 1px solid #d5e0df;
+}
+#recordsPane :is(th, td):first-child {
+  text-align: left;
+}
+#recordsPane th {
+  background: #dcece9;
+  color: #315558;
+}
+#recordsPane td:nth-child(2) {
+  color: #007065;
+  font-weight: bold;
+  font-size: 16px;
+}
+#recordsPane .failed td {
+  color: #b94419;
+}
+#serviceLine,
+#coaching,
+#touchPanel,
+#stationTools,
+#fps,
+#caption {
+  background: #0b2939eb;
+  color: white;
+  box-shadow: 0 2px 12px #061e2929;
+  border: 1px solid #d1ebec4f;
+  border-radius: 9px;
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#serviceLine,
+#coaching,
+#stationTools,
+#caption,
+#controller,
+#fps {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#stationTools {
+  right: 14px;
+  bottom: 14px;
+  padding: 5px;
+}
+#serviceLine {
+  right: 16px;
+  top: 72px;
+  padding: 5px 6px 5px 12px;
+  max-width: 65%;
+}
+#serviceLine.incident {
+  background: #8d351ef5;
+}
+#ride :is(#serviceLine, #coaching, #controller, #stationTools) button {
+  padding: 6px 9px;
+  min-height: 39px;
+  font-size: 13px;
+}
+#ride :is(#repair, #results) {
+  color: #12313d;
+  background: #ffdc8b;
+}
+#coaching,
+#caption {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 45%;
+  padding: 6px 12px;
+}
+#coaching {
+  padding: 3px 4px 3px 12px;
+}
+#ride #skipCoach {
+  background: none;
+  border: 0;
+  font-size: 20px;
+  min-width: 34px;
+}
+#caption {
+  pointer-events: none;
+  top: auto;
+  bottom: 14px;
+  max-width: 43%;
+  text-align: center;
+}
+#fps {
+  left: 16px;
+  top: 75px;
+  padding: 3px 7px;
+  font: 12px/1.5 monospace;
+  pointer-events: none;
+}
+#feedback {
+  top: 28%;
+  z-index: 2;
+}
+#controller {
+  right: 16px;
+  bottom: 14px;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  width: 82px;
+}
+#ride #emergency {
+  background: #bd3b34;
+  color: white;
+  border-color: #ffb29c;
+  font-weight: bold;
+  min-height: 45px;
+}
+#touchPanel {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+#ride #touchPanel [aria-pressed="true"] {
+  background: #c4e662;
+  color: #103434;
+}
+#handleTrack {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+#handleTrack div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: bold 12px/1.4 monospace;
+  color: #daedbd;
+}
+#handleTrack b:nth-child(2) {
+  transform: translateY(65%);
+}
+#touchLever {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: #c7eb75;
+  touch-action: none;
+  width: 43px;
+  height: clamp(115px, 23dvh, 232px);
+  margin: 0;
+  cursor: pointer;
+}
+#stopPrediction {
+  font-weight: 600;
+  color: #bcebdc;
+  margin-top: 5px;
+}
+#stopPrediction.overshoot {
+  color: #ffb37b;
+}
+#telemetry {
+  font-size: 12px;
+  color: #cbdbdf;
+  margin-top: 3px;
+}
+@media (max-width: 1120px) {
+  header > span {
+    display: none;
+  }
+  #coaching {
+    top: 70px;
+    left: 16px;
+    transform: none;
+    max-width: 50%;
+  }
+  #caption {
+    bottom: 115px;
+    max-width: 64%;
+  }
+  #viewport:has(#coaching:not([hidden])) #fps {
+    top: 125px;
+  }
+}
+@media (max-width: 760px), (max-height: 545px) {
+  #serviceLine {
+    top: 47px;
+    right: 7px;
+    max-width: 56%;
+    font-size: 12px;
+    padding: 3px 4px 3px 7px;
+  }
+  #coaching {
+    top: 47px;
+    left: 7px;
+    max-width: 40%;
+    font-size: 12px;
+  }
+  #fps {
+    top: 50px;
+    left: 7px;
+  }
+  #viewport:has(#coaching:not([hidden])) #fps {
+    top: 151px;
+  }
+  #controller,
+  #stationTools {
+    bottom: 7px;
+    right: 7px;
+  }
+  #controller {
+    width: 73px;
+    gap: 4px;
+  }
+  #ride :is(#controller, #serviceLine, #stationTools) button {
+    min-width: 42px;
+    padding: 5px 4px;
+  }
+  #telemetry {
+    font-size: 11px;
+  }
+  #guidance {
+    max-width: calc(100% - 93px);
+  }
+  #caption {
+    font-size: 12px;
+    width: calc(100% - 94px);
+    max-width: 360px;
+    left: 7px;
+    transform: none;
+    bottom: 100px;
+  }
+  #ride:not(.inCab) #caption {
+    bottom: 70px;
+  }
+}
+@media (max-width: 590px) {
+  #setupPane,
+  #recordsPane {
+    padding: 12px;
+  }
+  .journeyTop,
+  .journeyActions {
+    padding: 9px 11px;
+    gap: 5px;
+  }
+  .journeyTop h2 {
+    font-size: 17px;
+  }
+  .journeyTop button,
+  .journeyActions button,
+  .journeyActions #startTrip {
+    min-width: 0;
+    padding: 7px 9px;
+  }
+  #modeChoices,
+  .tripGrid,
+  .tripSwitches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #modeChoices button {
+    padding: 8px 9px 10px;
+  }
+  #modeChoices b {
+    font-size: 14px;
+  }
+  #modeChoices small {
+    font-size: 11px;
+  }
+  .tripSwitches {
+    font-size: 13px;
+  }
+  .gameSettings {
+    gap: 7px;
+  }
+  .gameSettings :is(select, button) {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  #ride #cabView {
+    max-width: 26vw;
+    padding-inline: 1px;
+  }
+  header b {
+    display: none;
+  }
+  #ride #station {
+    font-size: 12px;
+  }
+}
+@media (max-width: 410px) {
+  header {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  header button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  header #info {
+    font-size: 0;
+  }
+  header #info::after {
+    content: "?";
+    font-size: 14px;
+  }
+  #ride > .ridebar {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  #ride #guide {
+    min-width: 30px;
+  }
+  #ride #journeyMenu,
+  #ride #leave {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  #serviceLine {
+    max-width: 55%;
+  }
+}
+@media (max-width: 358px) {
+  header button {
+    font-size: 11px;
+  }
+  #telemetry {
+    font-size: 10px;
+  }
+  #ride #guide {
+    min-width: 26px;
+  }
+  #ride #station,
+  #ride #cabView {
+    width: 72px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  #controller {
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    width: auto;
+    max-height: calc(100% - 10px);
+  }
+  #touchPanel {
+    display: grid;
+    grid-template-columns: auto 62px;
+    grid-auto-rows: auto;
+    max-height: 100%;
+  }
+  #handleTrack {
+    grid-column: 1;
+    grid-row: 1/4;
+  }
+  #touchLever {
+    height: 116px;
+    width: 35px;
+  }
+  #serviceLine {
+    right: auto;
+    left: 7px;
+    max-width: 50%;
+  }
+  #coaching {
+    left: 50%;
+    top: 6px;
+    transform: translateX(-50%);
+    max-width: 35%;
+    padding: 0 2px 0 6px;
+  }
+  #caption {
+    left: 7px;
+    max-width: 45%;
+    font-size: 11px;
+    bottom: 87px;
+  }
+  #ride #touchPanel button {
+    min-height: 32px;
+  }
+  #ride #controller {
+    display: grid;
+    grid-template-columns: 60px auto;
+  }
+  #touchPanel {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  #toggleLever,
+  #emergency {
+    grid-column: 1;
+  }
+  #toggleLever {
+    grid-row: 1;
+  }
+  #emergency {
+    grid-row: 2;
+    align-self: start;
+  }
+  #fps,
+  #viewport:has(#coaching:not([hidden])) #fps {
+    top: 50px;
+    left: 54%;
+  }
+}

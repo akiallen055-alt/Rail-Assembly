@@ -7,10 +7,15 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>軌道車輛 · 3D 組立與模擬駕駛</title>
+    <meta name="theme-color" content="#102832" />
+    <link rel="manifest" data-href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" data-href="./rail-192.png" />
     <meta name="description" content="拆解雙節列車、走進客室，或坐上駕駛台。沿高架路線穿越市區與河岸，挑戰精準停站。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23102b34'/%3E%3Crect x='6' y='4' width='20' height='21' rx='5' fill='%23c4e96b'/%3E%3Cpath fill='%23102b34' d='M9 8h14v8H9zM9 19h4v3H9zM19 19h4v3h-4z'/%3E%3Cpath stroke='%23c4e96b' stroke-width='2' d='M11 24l-4 5m14-5 4 5'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./assets/css/viewer.css" />
     <link rel="stylesheet" href="./assets/css/driving.css" />
+    <link rel="stylesheet" href="./assets/css/assembly.css" />
+    <link rel="stylesheet" href="./assets/css/operations.css" />
     <script defer src="./assets/vendor/three-r180.min.js"></script>
     <script defer src="./assets/models/parts.js"></script>
     <script defer src="./assets/models/geometry.js"></script>
@@ -21,19 +26,25 @@
     <script defer src="./assets/js/model-loader.js"></script>
     <script defer src="./assets/js/train.js"></script>
     <script defer src="./assets/js/drive.js"></script>
+    <script defer src="./assets/js/city.js"></script>
     <script defer src="./assets/js/scenery.js"></script>
+    <script defer src="./assets/js/transit.js"></script>
     <script defer src="./assets/js/cabin.js"></script>
     <script defer src="./assets/js/console.js"></script>
+    <script defer src="./assets/js/operations.js"></script>
     <script defer src="./assets/js/ride.js"></script>
+    <script defer src="./assets/js/mechanisms.js"></script>
+    <script defer src="./assets/js/assembly.js"></script>
     <script defer src="./assets/js/viewer.js"></script>
   </head>
   <body>
     <header>
       <i></i>
       <b>軌道車輛<span class="long">　機械組立台</span></b>
-      <span>RAIL LAB　 /　 04</span>
+      <span>RAIL LAB　 /　 05</span>
       <button id="board" disabled>上車體驗</button>
       <button id="driveCab" disabled>模擬駕駛</button>
+      <button id="gameMenu" disabled>遊戲模式</button>
       <button id="prefs" title="調整攝影棚光線、材質與畫質">光影設定</button>
       <button id="info">說明</button>
       <button id="reset">整車復位</button>
@@ -127,8 +138,69 @@
           <button id="shot">匯出 4K 圖片 ↗</button>
         </div>
       </section>
-      <aside aria-label="零件目錄">
-        <div class="tools">
+      <aside aria-label="組立工作區">
+        <div class="benchTabs" role="group" aria-label="組立工具">
+          <button id="catalogTab" aria-pressed="true">零件目錄</button>
+          <button id="inspectionTab" aria-pressed="false">剖面與動作</button>
+          <button id="maintenance" aria-pressed="false">拆裝練習</button>
+        </div>
+        <div id="inspectionPanel" class="benchPanel" hidden>
+          <div class="benchHeading"><strong>剖面檢視</strong><button id="clearInspection">還原外觀</button></div>
+          <div class="benchLine">
+            <select id="cutAxis" aria-label="剖切方向">
+              <option value="">不剖切</option>
+              <option value="y">縱剖 · 左右</option>
+              <option value="x">橫剖 · 前後</option>
+              <option value="z">平剖 · 上下</option>
+            </select>
+            <button id="reverseCut" disabled>反轉切面</button>
+          </div>
+          <label class="benchRange" id="cutRow" hidden>切面位置<input id="cutPosition" type="range" min="0" max="100" value="50" /><output id="cutPercent">50%</output></label>
+          <label class="benchSwitch"><input type="checkbox" id="ghostBody" />車體半透明</label>
+          <label class="benchRange" id="ghostRow" hidden>不透明度<input id="ghostOpacity" type="range" min="5" max="85" value="20" /><output id="ghostPercent">20%</output></label>
+          <p class="benchNote">剖面以橙線標示。透視車殼時，可直接選取內部零件。</p>
+          <div class="benchHeading"><strong>機構動態</strong><span>局部示意</span></div>
+          <div class="mechanismChoices" role="group" aria-label="機構動態示範">
+            <button id="wheels" aria-pressed="false">輪對旋轉</button>
+            <button id="suspension" aria-pressed="false">懸吊作動</button>
+            <button id="doors" aria-pressed="false">車門開合</button>
+          </div>
+          <p class="benchNote" id="motionNote">選擇動作查看機構。結束後會回到原本的拆解位置。</p>
+          <div id="motionControls" hidden>
+            <label class="benchRange">動作進度<input type="range" id="motionPhase" min="0" max="100" value="0" /><output id="motionPercent">0%</output></label>
+            <div class="benchLine"><button id="toggleMotion" class="primary">暫停</button><button id="endMotion">結束示範</button></div>
+          </div>
+        </div>
+        <div id="lessonPanel" class="benchPanel" hidden>
+          <div class="benchLine">
+            <select id="lessonGroup" aria-label="練習總成">
+              <option value="4">電池箱</option>
+              <option value="10">前轉向架</option>
+              <option value="21">前風擋與雨刷</option>
+              <option value="28">雙扇車門</option>
+            </select>
+            <select id="lessonType" aria-label="練習類型">
+              <option value="remove">依序拆解</option>
+              <option value="install">依序組回</option>
+              <option value="identify">零件辨識</option>
+            </select>
+          </div>
+          <div id="lessonIntro">
+            <p class="benchNote">依提示在模型或目錄選件，逐步練習拆裝，也可以用功能線索辨識零件。順序僅供教學，不是實車維修程序。</p>
+            <button id="startLesson" class="primary">開始練習</button>
+          </div>
+          <div id="lessonSession" hidden>
+            <div class="benchLine"><progress id="lessonProgress" value="0" max="1" aria-label="已完成步驟"></progress><span id="stepCount"></span></div>
+            <strong id="lessonPrompt"></strong>
+            <p id="lessonFeedback" role="status"></p>
+            <div class="benchLine">
+              <button id="lessonHint">提示</button>
+              <button id="answerLesson" class="primary">確認選件</button>
+              <button id="endLesson">結束</button>
+            </div>
+          </div>
+        </div>
+        <div class="tools" id="catalogTools">
           <div id="number">零件目錄</div>
           <span id="title" role="status">選取總成查看細節</span>
           <p id="structure" role="status">
@@ -146,11 +218,11 @@
             <button id="show">全顯示</button>
           </div>
         </div>
-        <div class="listtop">
+        <div class="listtop" id="searchBar">
           <input
             id="search"
             type="search"
-            placeholder="輸入編號或名稱"
+            placeholder="跨層搜尋編號或名稱"
             aria-label="搜尋零件"
           />
           <span id="count" role="status"></span>
@@ -171,7 +243,7 @@
           <option value="concourse">穿堂層</option>
         </select>
         <button id="look">視角回正</button>
-        <button id="street" title="以目前示意站名搜尋 Google 地圖與街景" aria-label="Google 街景"><span>Google </span>街景</button>
+        <button id="journeyMenu">行程</button>
         <select id="cabView" aria-label="駕駛視角" hidden>
           <option value="seat">駕駛座</option>
           <option value="angle">右側斜視</option>
@@ -190,7 +262,37 @@
         <div id="guidance">
           <div id="driveLine"><strong id="notch"></strong><span id="advice"></span></div>
           <div id="lineProgress"><i></i></div>
+          <div id="stopPrediction"></div>
+          <div id="telemetry"></div>
         </div>
+        <div id="serviceLine" hidden>
+          <span id="dispatch"></span>
+          <button id="doorAction" class="primary" hidden></button>
+          <button id="repair" hidden>復位</button>
+          <button id="results" hidden>看成績</button>
+        </div>
+        <div id="coaching" hidden><span id="stepHelp"></span><button id="skipCoach" aria-label="結束教學">×</button></div>
+        <div id="controller" hidden>
+          <div id="touchPanel" hidden>
+            <button id="arm" class="primary">轉鑰匙</button>
+            <div id="handleTrack">
+              <div aria-hidden="true"><b>P4</b><b>N</b><b>B3</b></div>
+              <input id="touchLever" type="range" aria-label="主控桿：B3 到 P4" min="-3" max="4" step="1" value="0" />
+            </div>
+            <button id="coast">N 惰行</button>
+            <button id="ato" aria-pressed="false">ATO</button>
+            <button id="wipe" aria-pressed="false">雨刷</button>
+          </div>
+          <button id="toggleLever" aria-expanded="false" aria-controls="touchPanel">主控桿</button>
+          <button id="emergency">急停</button>
+        </div>
+        <div id="stationTools" hidden>
+          <button id="escalator">電扶梯</button>
+          <button id="elevator">電梯</button>
+          <button id="tapCard">刷卡通行</button>
+        </div>
+        <div id="caption" hidden></div>
+        <div id="fps" hidden></div>
         <div id="feedback" hidden></div>
         <div id="target" aria-hidden="true" hidden></div>
         <span id="report" role="status" aria-atomic="true"></span>
@@ -206,6 +308,75 @@
           <button id="exitStation">出月台</button>
           <button id="downConcourse">下穿堂層</button>
         </div>
+      </div>
+    </dialog>
+    <dialog id="journeys" aria-labelledby="journeyTitle">
+      <div class="journeyTop">
+        <h2 id="journeyTitle">行程中心</h2>
+        <button id="setupTab" aria-pressed="true">設定</button>
+        <button id="recordsTab" aria-pressed="false">成績</button>
+        <button id="closeJourneys" aria-label="關閉行程中心">×</button>
+      </div>
+      <div id="setupPane">
+        <div id="modeChoices" role="group" aria-label="遊戲模式">
+          <button data-game="free"><b>自由駕駛</b><small>自選起點與方向，環線行駛</small></button>
+          <button data-game="service"><b>營運模式</b><small>全線 20 站，準點載客</small></button>
+          <button data-game="precision"><b>精準停車</b><small>挑戰站標前後 0.5 m 內</small></button>
+          <button data-game="fault"><b>故障排除</b><small>處理牽引跳脫與門鎖異常</small></button>
+          <button data-game="passenger"><b>乘客模式</b><small>自動行車，沿途自由上下車</small></button>
+          <button data-game="maintenance"><b>維修教學</b><small>辨識零件，逐步拆解與組回</small></button>
+        </div>
+        <div id="tripOptions">
+          <div class="tripGrid">
+            <label>起點<select id="departure"></select></label>
+            <label>方向<select id="direction"><option value="B">B 端 → G01</option><option value="A">A 端 → G19/A15</option></select></label>
+            <label>天氣<select id="weather"><option value="clear">晴天</option><option value="cloudy">陰天</option><option value="rain">下雨</option><option value="fog">濃霧</option></select></label>
+            <label>出發時間<input id="startTime" type="time" value="16:30" /></label>
+          </div>
+          <div class="tripSwitches">
+            <label><input type="checkbox" id="protect" checked />ATP 超速防護</label>
+            <label><input type="checkbox" id="dayCycle" />日夜快轉 ×60</label>
+            <label><input type="checkbox" id="voice" checked />中英廣播</label>
+            <label><input type="checkbox" id="tutorial" checked />發車教學</label>
+          </div>
+          <div id="itinerary"></div>
+        </div>
+        <div class="gameSettings">
+          <select id="performance" aria-label="行車畫質"><option value="auto">自動畫質</option><option value="high">高畫質</option><option value="low">省電模式</option></select>
+          <label><input type="checkbox" id="showFps" /> FPS</label>
+          <button id="fullscreen">全螢幕</button>
+          <button id="street" title="以目前示意站名搜尋 Google 地圖與街景" aria-label="Google 街景" hidden>街景 ↗</button>
+          <button id="install" hidden>安裝到裝置</button>
+        </div>
+        <div class="tripNote" id="gamepad"></div>
+        <div class="tripNote" id="appNote" role="status"></div>
+      </div>
+      <div id="recordsPane" hidden>
+        <div id="summary"></div>
+        <details id="schedule" hidden>
+          <summary>本次時刻表</summary>
+          <div class="tableWrap">
+            <table>
+              <thead><tr><th>車站</th><th>表定到站</th><th>預定發車</th><th>實際到站</th><th>下／上車</th></tr></thead>
+              <tbody id="timeRows"></tbody>
+            </table>
+          </div>
+        </details>
+        <div class="gameSettings">
+          <select id="recordScope" aria-label="成績範圍"><option value="run">本次行程</option><option value="all">本機紀錄</option></select>
+          <button id="clearHistory">清除本機紀錄</button>
+        </div>
+        <div class="tableWrap">
+          <table>
+            <thead><tr><th>車站</th><th>分數</th><th>停車位置</th><th>超速</th><th>到站時間差</th></tr></thead>
+            <tbody id="scoreRows"></tbody>
+          </table>
+        </div>
+        <p class="tripNote">依最近停站排序。前後 5 秒算準點。未停站記 0 分；未完成上下客及鎖門，不結算。最多在此裝置保留 200 站。</p>
+      </div>
+      <div class="journeyActions">
+        <button id="resumeTrip">繼續行程</button>
+        <button id="startTrip">開始行程 →</button>
       </div>
     </dialog>
     <dialog id="instructions" aria-label="乘車與駕駛說明">
@@ -224,7 +395,10 @@
         紅圈為限速，進站時依建議速度提前減速。盡量停在 0 公尺，超速與緊急制動會扣分。停穩時按 M 或轉動模式旋鈕啟用自動行車，推至 P 段後自動駛至下一站。途中按 M、回 N 或制動會切回手動，停穩後才能再次啟用自動行車。
       </p>
       <p>
-        每站相距 500 公尺，在站牌前後 12 公尺內停穩即到站。停穩才能合蓋或換端，兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
+        每站相距 500 公尺。B3 預測以目前速度、坡度、載重與天氣估算立即常用全制動的停車點。ATP 啟用時超過限速 2 km/h 會自動制動。到站前後 12 公尺內停穩，按 O 開門、等待上下客、再按 O 關門，鎖門後才計分及放行。準點以預定到站時間前後 5 秒計。
+      </p>
+      <p>
+        前窗與車外可展開「主控桿」。手把按 A 轉鑰匙、掀蓋或開關門，RB／LB 加減段，十字鍵下回 N，B 急停，Y 切換自動，X 鳴笛，右搖桿環顧，開始鍵暫停／繼續。故障依提示處理後按 R 復位。兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
       </p>
       <p>
         列車到站停穩後，可在客室開啟車門、出月台，再由月台樓梯下到穿堂層。使用方向鍵環顧，用 W、A、S、D 或「前進／後退」移動。

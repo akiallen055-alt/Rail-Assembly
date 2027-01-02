@@ -1,4 +1,9 @@
 const railVertexShader = `
+#ifdef INSPECT_ASSEMBLY
+uniform vec3 cutNormal;
+uniform float cutLimit;
+varying float cutDepth;
+#endif
 attribute vec3 finish;
 attribute vec3 albedo;
 attribute float cavity;
@@ -7,6 +12,9 @@ varying vec3 co, N, pt, wo, fini, lc;
 varying float role;attribute float partRole;
 varying float shadow;
 void main(){
+#ifdef INSPECT_ASSEMBLY
+ cutDepth=dot(cutNormal,(modelMatrix*vec4(position,1.)).xyz)-cutLimit;
+#endif
  co=albedo; fini=finish; pt=position; N=normal; lc=origin;
  shadow=cavity;role=partRole;
  wo=vec3(modelViewMatrix[0][2],modelViewMatrix[1][2],modelViewMatrix[2][2]);
@@ -15,6 +23,10 @@ void main(){
 }`;
 
 const railFragmentShader = `
+#ifdef INSPECT_ASSEMBLY
+uniform float shellAlpha;
+varying float cutDepth;
+#endif
 uniform float chosen,shine,lum,turn,ambient,textureOn,aoMix;
 uniform sampler2D atlas;varying float role;
 varying vec3 co,N,pt,wo,fini,lc;
@@ -49,6 +61,10 @@ vec3 rectLight(vec3 n,vec3 V,vec3 L,vec3 f0,float rough,float radius){
  return nl*D*G*mix(f0,vec3(1.),fifth(1.-lh));
 }
 void main(){
+#ifdef INSPECT_ASSEMBLY
+ float edgeWidth=max(0.000001,fwidth(cutDepth));
+ if(cutDepth>0.) discard;
+#endif
  int mid=int(floor(fini.z*255.+.5));
  int kind=int(role*255.+.5);
  bool glass=mid==30||mid==3;
@@ -142,5 +158,10 @@ void main(){
  rgb=min(rgb,vec3(.64))+over/(1.+over/.361);
  vec3 res=sqrt(max(vec3(0.),rgb));
  res=mix(res,vec3(1.,.445,.096),chosen*(.345+.54*fr));
+#ifdef INSPECT_ASSEMBLY
+ float section=1.-smoothstep(.25,1.65,-cutDepth/edgeWidth);
+ gl_FragColor=vec4(mix(res,vec3(1.,.47,.13),section),mix(shellAlpha,1.,section));
+#else
  gl_FragColor=vec4(res,1.);
+#endif
 }`;

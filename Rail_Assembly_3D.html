@@ -7,6 +7,9 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>軌道車輛 · 3D 組立與模擬駕駛</title>
+    <meta name="theme-color" content="#102832" />
+    <link rel="manifest" data-href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" data-href="./rail-192.png" />
     <meta name="description" content="拆解雙節列車、走進客室，或坐上駕駛台。沿高架路線穿越市區與河岸，挑戰精準停站。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23102b34'/%3E%3Crect x='6' y='4' width='20' height='21' rx='5' fill='%23c4e96b'/%3E%3Cpath fill='%23102b34' d='M9 8h14v8H9zM9 19h4v3H9zM19 19h4v3h-4z'/%3E%3Cpath stroke='%23c4e96b' stroke-width='2' d='M11 24l-4 5m14-5 4 5'/%3E%3C/svg%3E" />
     <style>
@@ -1538,29 +1541,924 @@ header #board {
 }
 
 </style>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+    <style>
+/* The catalog, inspection tools and exercises share one sidebar. */
+main > aside {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.benchTabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.22fr 1fr;
+  border-bottom: 1px solid var(--line);
+  background: #f5f8f8;
+}
+.benchTabs button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 0;
+  color: #4d646c;
+  font-size: 14px;
+}
+.benchTabs button:hover {
+  background: #ecf4f3;
+}
+.benchTabs button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--b);
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--b);
+}
+.benchTabs button:focus-visible {
+  outline-offset: -4px;
+}
+#catalogTools {
+  flex: none;
+  padding-block: 11px;
+}
+#searchBar {
+  flex: none;
+}
+#list {
+  min-height: 78px;
+  scrollbar-width: thin;
+}
+#list .item code {
+  white-space: nowrap;
+}
+#list .item button:first-child {
+  min-width: 0;
+}
+#list .item span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#list > .crossResults {
+  grid-column: 1 / -1;
+}
+.crossHeading {
+  padding: 10px 6px 7px;
+  font-size: 12px;
+  color: #516870;
+}
+.crossHit {
+  display: block;
+  width: 100%;
+  padding: 9px 22px 9px 7px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+  position: relative;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  white-space: normal;
+}
+.crossHit small {
+  display: block;
+  color: #41666c;
+  font-size: 12px;
+}
+.crossHit::after {
+  content: "›";
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 21px;
+  color: var(--b);
+}
+.benchPanel {
+  padding: 14px;
+  font-size: 14px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.benchPanel button,
+.benchPanel select {
+  padding: 7px 6px;
+  font-size: 14px;
+  min-width: 0;
+}
+.benchHeading,
+.benchLine,
+.benchSwitch,
+.benchRange {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.benchHeading {
+  justify-content: space-between;
+  margin-bottom: 9px;
+  font-size: 16px;
+}
+.benchHeading span,
+#clearInspection,
+#stepCount {
+  font-size: 12px;
+  color: var(--b);
+}
+#clearInspection {
+  border: 0;
+  padding: 3px 4px;
+}
+.benchHeading:not(:first-child) {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 15px;
+}
+.benchLine > :is(select, button, progress) {
+  flex: 1;
+}
+#cutAxis,
+#lessonGroup {
+  flex: 1.35;
+}
+.benchRange,
+.benchSwitch {
+  margin-top: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.benchRange input,
+.benchPanel progress {
+  accent-color: var(--b);
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+}
+.benchRange output {
+  min-width: 4ch;
+  text-align: right;
+  color: var(--b);
+  font: 13px monospace;
+}
+.benchSwitch input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--b);
+}
+.benchNote,
+#lessonFeedback {
+  margin: 8px 0 0;
+  color: #45606a;
+  font-size: 13px;
+  line-height: 1.52;
+}
+.mechanismChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.mechanismChoices button {
+  padding-inline: 1px;
+}
+.mechanismChoices button[aria-pressed="true"] {
+  background: #def1ed;
+  border-color: #438c80;
+  color: #095850;
+  font-weight: 700;
+}
+#motionControls .benchLine,
+#startLesson {
+  margin-top: 12px;
+}
+#startLesson {
+  width: 100%;
+}
+#lessonSession > .benchLine:first-child {
+  margin-block: 6px;
+}
+#lessonFeedback {
+  margin: 7px 0;
+  padding: 6px 8px;
+  background: #eff6f5;
+  border-left: 3px solid #60a096;
+  color: #165448;
+}
+#lessonFeedback.warn {
+  background: #fff3e8;
+  color: #933a18;
+  border-color: #dc713d;
+}
+#answerLesson {
+  flex: 1.7;
+}
+#lessonPanel:not([hidden]) ~ #list .see {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 600px) {
+  .benchPanel,
+  #catalogTools {
+    padding: 7px 10px;
+  }
+  #lessonPanel .benchLine {
+    margin-block: 3px;
+  }
+  .benchHeading:not(:first-child) {
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+  .benchTabs button,
+  .benchPanel :is(button, select) {
+    padding-block: 5px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  #catalogTools .row button,
+  #search {
+    min-height: 36px;
+  }
+  #lessonFeedback {
+    margin: 4px 0;
+    padding-block: 3px;
+  }
+  #lessonPrompt {
+    font-size: 13px;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .benchPanel,
+  #catalogTools {
+    padding: 6px;
+  }
+  .benchLine {
+    gap: 4px;
+  }
+  .benchTabs button,
+  .benchPanel :is(button, select),
+  #catalogTools .row button {
+    min-height: 32px;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+}
+
+</style>
+    <style>
+/* Control centre shares the workshop's enamel, teal and signal-lime colours. */
+header #gameMenu,
+#journeys #startTrip {
+  color: #0e3035;
+  background: #c4e662;
+  border-color: #daf390;
+  font-weight: 750;
+}
+header #driveCab {
+  background: #285963;
+  color: white;
+  border-color: #58868d;
+}
+#journeys {
+  --ink: #12313d;
+  color: var(--ink);
+  background: #f5f8f7;
+  width: min(760px, 96vw);
+  padding: 0;
+  max-height: 94dvh;
+  overflow: auto;
+  border: 1px solid #8ea7a8;
+  font-size: 14px;
+}
+#journeys::backdrop {
+  background: #071d29b3;
+  backdrop-filter: blur(4px);
+}
+#journeys button {
+  float: none;
+}
+.journeyTop,
+.journeyActions,
+.gameSettings,
+.tripSwitches {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.journeyTop,
+.journeyActions {
+  background: var(--ink);
+  padding: 13px 20px;
+  color: white;
+  position: sticky;
+  z-index: 2;
+}
+.journeyTop {
+  top: 0;
+}
+.journeyTop h2 {
+  margin: 0 auto 0 0;
+  font-size: 20px;
+  letter-spacing: 0.07em;
+}
+.journeyTop button,
+.journeyActions button {
+  background: #244653;
+  border-color: #52727d;
+  padding: 7px 14px;
+}
+.journeyTop [aria-pressed="true"] {
+  color: #c4e662;
+  border-color: #badc5a;
+}
+#closeJourneys {
+  font: 23px/1 system-ui;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+}
+.journeyActions {
+  bottom: 0;
+  justify-content: flex-end;
+}
+.journeyActions:has(> [hidden] + [hidden]) {
+  display: none;
+}
+.journeyActions #startTrip {
+  min-width: 162px;
+  padding: 10px 17px;
+}
+#setupPane,
+#recordsPane {
+  padding: 18px 20px;
+}
+#modeChoices,
+.tripGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#modeChoices {
+  counter-reset: modes;
+}
+#modeChoices button {
+  text-align: left;
+  white-space: normal;
+  position: relative;
+  padding: 12px 13px;
+  border: 1px solid #bbcecb;
+  counter-increment: modes;
+}
+#modeChoices button:before {
+  content: counter(modes, decimal-leading-zero);
+  float: right;
+  color: #5d8284;
+  font: 600 13px/1.7 monospace;
+}
+#modeChoices b {
+  font-size: 16px;
+}
+#modeChoices small,
+#scoreRows small {
+  display: block;
+  line-height: 1.45;
+  color: #567176;
+  margin-top: 3px;
+  font-size: 12px;
+}
+#modeChoices [aria-pressed="true"] {
+  background: #0d6668;
+  color: white;
+  border-color: #085153;
+  box-shadow: inset 0 -4px #b3d94a;
+}
+#modeChoices [aria-pressed="true"]:before {
+  color: #d4ee89;
+}
+#modeChoices [aria-pressed="true"] small {
+  color: #e0f3ef;
+}
+.tripGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 12px;
+}
+.tripGrid label {
+  font-size: 12px;
+  color: #486469;
+}
+.tripGrid select,
+.tripGrid input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid #bacfcd;
+  border-radius: 6px;
+  color: var(--ink);
+  background: white;
+  margin-top: 5px;
+  font-size: 14px;
+  padding: 6px;
+}
+.tripGrid :disabled {
+  background: #e5eeeb;
+  opacity: 0.82;
+}
+.gameSettings,
+.tripSwitches {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+#journeys input[type="checkbox"] {
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+  accent-color: #087170;
+  width: 17px;
+  height: 17px;
+}
+#itinerary {
+  margin-top: 12px;
+  color: #0c6b68;
+  font-weight: 600;
+  font-size: 13px;
+}
+.gameSettings {
+  border-top: 1px solid #c9d8d7;
+  padding-top: 12px;
+  margin-top: 14px;
+  gap: 7px 12px;
+}
+.gameSettings :is(select, button) {
+  padding: 6px 10px;
+}
+.tripNote {
+  color: #49696e;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+#summary {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b6466;
+}
+#schedule {
+  margin-top: 12px;
+}
+#schedule summary {
+  cursor: pointer;
+  color: #0c6868;
+  font-weight: bold;
+}
+#schedule .tableWrap {
+  max-height: 32dvh;
+}
+.tableWrap {
+  overflow-x: auto;
+}
+#recordsPane table {
+  margin-top: 13px;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: right;
+}
+#recordsPane :is(th, td) {
+  padding: 8px;
+  border-bottom: 1px solid #d5e0df;
+}
+#recordsPane :is(th, td):first-child {
+  text-align: left;
+}
+#recordsPane th {
+  background: #dcece9;
+  color: #315558;
+}
+#recordsPane td:nth-child(2) {
+  color: #007065;
+  font-weight: bold;
+  font-size: 16px;
+}
+#recordsPane .failed td {
+  color: #b94419;
+}
+#serviceLine,
+#coaching,
+#touchPanel,
+#stationTools,
+#fps,
+#caption {
+  background: #0b2939eb;
+  color: white;
+  box-shadow: 0 2px 12px #061e2929;
+  border: 1px solid #d1ebec4f;
+  border-radius: 9px;
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#serviceLine,
+#coaching,
+#stationTools,
+#caption,
+#controller,
+#fps {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#stationTools {
+  right: 14px;
+  bottom: 14px;
+  padding: 5px;
+}
+#serviceLine {
+  right: 16px;
+  top: 72px;
+  padding: 5px 6px 5px 12px;
+  max-width: 65%;
+}
+#serviceLine.incident {
+  background: #8d351ef5;
+}
+#ride :is(#serviceLine, #coaching, #controller, #stationTools) button {
+  padding: 6px 9px;
+  min-height: 39px;
+  font-size: 13px;
+}
+#ride :is(#repair, #results) {
+  color: #12313d;
+  background: #ffdc8b;
+}
+#coaching,
+#caption {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 45%;
+  padding: 6px 12px;
+}
+#coaching {
+  padding: 3px 4px 3px 12px;
+}
+#ride #skipCoach {
+  background: none;
+  border: 0;
+  font-size: 20px;
+  min-width: 34px;
+}
+#caption {
+  pointer-events: none;
+  top: auto;
+  bottom: 14px;
+  max-width: 43%;
+  text-align: center;
+}
+#fps {
+  left: 16px;
+  top: 75px;
+  padding: 3px 7px;
+  font: 12px/1.5 monospace;
+  pointer-events: none;
+}
+#feedback {
+  top: 28%;
+  z-index: 2;
+}
+#controller {
+  right: 16px;
+  bottom: 14px;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  width: 82px;
+}
+#ride #emergency {
+  background: #bd3b34;
+  color: white;
+  border-color: #ffb29c;
+  font-weight: bold;
+  min-height: 45px;
+}
+#touchPanel {
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+#ride #touchPanel [aria-pressed="true"] {
+  background: #c4e662;
+  color: #103434;
+}
+#handleTrack {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+#handleTrack div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: bold 12px/1.4 monospace;
+  color: #daedbd;
+}
+#handleTrack b:nth-child(2) {
+  transform: translateY(65%);
+}
+#touchLever {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: #c7eb75;
+  touch-action: none;
+  width: 43px;
+  height: clamp(115px, 23dvh, 232px);
+  margin: 0;
+  cursor: pointer;
+}
+#stopPrediction {
+  font-weight: 600;
+  color: #bcebdc;
+  margin-top: 5px;
+}
+#stopPrediction.overshoot {
+  color: #ffb37b;
+}
+#telemetry {
+  font-size: 12px;
+  color: #cbdbdf;
+  margin-top: 3px;
+}
+@media (max-width: 1120px) {
+  header > span {
+    display: none;
+  }
+  #coaching {
+    top: 70px;
+    left: 16px;
+    transform: none;
+    max-width: 50%;
+  }
+  #caption {
+    bottom: 115px;
+    max-width: 64%;
+  }
+  #viewport:has(#coaching:not([hidden])) #fps {
+    top: 125px;
+  }
+}
+@media (max-width: 760px), (max-height: 545px) {
+  #serviceLine {
+    top: 47px;
+    right: 7px;
+    max-width: 56%;
+    font-size: 12px;
+    padding: 3px 4px 3px 7px;
+  }
+  #coaching {
+    top: 47px;
+    left: 7px;
+    max-width: 40%;
+    font-size: 12px;
+  }
+  #fps {
+    top: 50px;
+    left: 7px;
+  }
+  #viewport:has(#coaching:not([hidden])) #fps {
+    top: 151px;
+  }
+  #controller,
+  #stationTools {
+    bottom: 7px;
+    right: 7px;
+  }
+  #controller {
+    width: 73px;
+    gap: 4px;
+  }
+  #ride :is(#controller, #serviceLine, #stationTools) button {
+    min-width: 42px;
+    padding: 5px 4px;
+  }
+  #telemetry {
+    font-size: 11px;
+  }
+  #guidance {
+    max-width: calc(100% - 93px);
+  }
+  #caption {
+    font-size: 12px;
+    width: calc(100% - 94px);
+    max-width: 360px;
+    left: 7px;
+    transform: none;
+    bottom: 100px;
+  }
+  #ride:not(.inCab) #caption {
+    bottom: 70px;
+  }
+}
+@media (max-width: 590px) {
+  #setupPane,
+  #recordsPane {
+    padding: 12px;
+  }
+  .journeyTop,
+  .journeyActions {
+    padding: 9px 11px;
+    gap: 5px;
+  }
+  .journeyTop h2 {
+    font-size: 17px;
+  }
+  .journeyTop button,
+  .journeyActions button,
+  .journeyActions #startTrip {
+    min-width: 0;
+    padding: 7px 9px;
+  }
+  #modeChoices,
+  .tripGrid,
+  .tripSwitches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #modeChoices button {
+    padding: 8px 9px 10px;
+  }
+  #modeChoices b {
+    font-size: 14px;
+  }
+  #modeChoices small {
+    font-size: 11px;
+  }
+  .tripSwitches {
+    font-size: 13px;
+  }
+  .gameSettings {
+    gap: 7px;
+  }
+  .gameSettings :is(select, button) {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  #ride #cabView {
+    max-width: 26vw;
+    padding-inline: 1px;
+  }
+  header b {
+    display: none;
+  }
+  #ride #station {
+    font-size: 12px;
+  }
+}
+@media (max-width: 410px) {
+  header {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  header button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  header #info {
+    font-size: 0;
+  }
+  header #info::after {
+    content: "?";
+    font-size: 14px;
+  }
+  #ride > .ridebar {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  #ride #guide {
+    min-width: 30px;
+  }
+  #ride #journeyMenu,
+  #ride #leave {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  #serviceLine {
+    max-width: 55%;
+  }
+}
+@media (max-width: 358px) {
+  header button {
+    font-size: 11px;
+  }
+  #telemetry {
+    font-size: 10px;
+  }
+  #ride #guide {
+    min-width: 26px;
+  }
+  #ride #station,
+  #ride #cabView {
+    width: 72px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  #controller {
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    width: auto;
+    max-height: calc(100% - 10px);
+  }
+  #touchPanel {
+    display: grid;
+    grid-template-columns: auto 62px;
+    grid-auto-rows: auto;
+    max-height: 100%;
+  }
+  #handleTrack {
+    grid-column: 1;
+    grid-row: 1/4;
+  }
+  #touchLever {
+    height: 116px;
+    width: 35px;
+  }
+  #serviceLine {
+    right: auto;
+    left: 7px;
+    max-width: 50%;
+  }
+  #coaching {
+    left: 50%;
+    top: 6px;
+    transform: translateX(-50%);
+    max-width: 35%;
+    padding: 0 2px 0 6px;
+  }
+  #caption {
+    left: 7px;
+    max-width: 45%;
+    font-size: 11px;
+    bottom: 87px;
+  }
+  #ride #touchPanel button {
+    min-height: 32px;
+  }
+  #ride #controller {
+    display: grid;
+    grid-template-columns: 60px auto;
+  }
+  #touchPanel {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  #toggleLever,
+  #emergency {
+    grid-column: 1;
+  }
+  #toggleLever {
+    grid-row: 1;
+  }
+  #emergency {
+    grid-row: 2;
+    align-self: start;
+  }
+  #fps,
+  #viewport:has(#coaching:not([hidden])) #fps {
+    top: 50px;
+    left: 54%;
+  }
+}
+
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   </head>
   <body>
     <header>
       <i></i>
       <b>軌道車輛<span class="long">　機械組立台</span></b>
-      <span>RAIL LAB　 /　 04</span>
+      <span>RAIL LAB　 /　 05</span>
       <button id="board" disabled>上車體驗</button>
       <button id="driveCab" disabled>模擬駕駛</button>
+      <button id="gameMenu" disabled>遊戲模式</button>
       <button id="prefs" title="調整攝影棚光線、材質與畫質">光影設定</button>
       <button id="info">說明</button>
       <button id="reset">整車復位</button>
@@ -1654,8 +2552,69 @@ header #board {
           <button id="shot">匯出 4K 圖片 ↗</button>
         </div>
       </section>
-      <aside aria-label="零件目錄">
-        <div class="tools">
+      <aside aria-label="組立工作區">
+        <div class="benchTabs" role="group" aria-label="組立工具">
+          <button id="catalogTab" aria-pressed="true">零件目錄</button>
+          <button id="inspectionTab" aria-pressed="false">剖面與動作</button>
+          <button id="maintenance" aria-pressed="false">拆裝練習</button>
+        </div>
+        <div id="inspectionPanel" class="benchPanel" hidden>
+          <div class="benchHeading"><strong>剖面檢視</strong><button id="clearInspection">還原外觀</button></div>
+          <div class="benchLine">
+            <select id="cutAxis" aria-label="剖切方向">
+              <option value="">不剖切</option>
+              <option value="y">縱剖 · 左右</option>
+              <option value="x">橫剖 · 前後</option>
+              <option value="z">平剖 · 上下</option>
+            </select>
+            <button id="reverseCut" disabled>反轉切面</button>
+          </div>
+          <label class="benchRange" id="cutRow" hidden>切面位置<input id="cutPosition" type="range" min="0" max="100" value="50" /><output id="cutPercent">50%</output></label>
+          <label class="benchSwitch"><input type="checkbox" id="ghostBody" />車體半透明</label>
+          <label class="benchRange" id="ghostRow" hidden>不透明度<input id="ghostOpacity" type="range" min="5" max="85" value="20" /><output id="ghostPercent">20%</output></label>
+          <p class="benchNote">剖面以橙線標示。透視車殼時，可直接選取內部零件。</p>
+          <div class="benchHeading"><strong>機構動態</strong><span>局部示意</span></div>
+          <div class="mechanismChoices" role="group" aria-label="機構動態示範">
+            <button id="wheels" aria-pressed="false">輪對旋轉</button>
+            <button id="suspension" aria-pressed="false">懸吊作動</button>
+            <button id="doors" aria-pressed="false">車門開合</button>
+          </div>
+          <p class="benchNote" id="motionNote">選擇動作查看機構。結束後會回到原本的拆解位置。</p>
+          <div id="motionControls" hidden>
+            <label class="benchRange">動作進度<input type="range" id="motionPhase" min="0" max="100" value="0" /><output id="motionPercent">0%</output></label>
+            <div class="benchLine"><button id="toggleMotion" class="primary">暫停</button><button id="endMotion">結束示範</button></div>
+          </div>
+        </div>
+        <div id="lessonPanel" class="benchPanel" hidden>
+          <div class="benchLine">
+            <select id="lessonGroup" aria-label="練習總成">
+              <option value="4">電池箱</option>
+              <option value="10">前轉向架</option>
+              <option value="21">前風擋與雨刷</option>
+              <option value="28">雙扇車門</option>
+            </select>
+            <select id="lessonType" aria-label="練習類型">
+              <option value="remove">依序拆解</option>
+              <option value="install">依序組回</option>
+              <option value="identify">零件辨識</option>
+            </select>
+          </div>
+          <div id="lessonIntro">
+            <p class="benchNote">依提示在模型或目錄選件，逐步練習拆裝，也可以用功能線索辨識零件。順序僅供教學，不是實車維修程序。</p>
+            <button id="startLesson" class="primary">開始練習</button>
+          </div>
+          <div id="lessonSession" hidden>
+            <div class="benchLine"><progress id="lessonProgress" value="0" max="1" aria-label="已完成步驟"></progress><span id="stepCount"></span></div>
+            <strong id="lessonPrompt"></strong>
+            <p id="lessonFeedback" role="status"></p>
+            <div class="benchLine">
+              <button id="lessonHint">提示</button>
+              <button id="answerLesson" class="primary">確認選件</button>
+              <button id="endLesson">結束</button>
+            </div>
+          </div>
+        </div>
+        <div class="tools" id="catalogTools">
           <div id="number">零件目錄</div>
           <span id="title" role="status">選取總成查看細節</span>
           <p id="structure" role="status">
@@ -1673,11 +2632,11 @@ header #board {
             <button id="show">全顯示</button>
           </div>
         </div>
-        <div class="listtop">
+        <div class="listtop" id="searchBar">
           <input
             id="search"
             type="search"
-            placeholder="輸入編號或名稱"
+            placeholder="跨層搜尋編號或名稱"
             aria-label="搜尋零件"
           />
           <span id="count" role="status"></span>
@@ -1698,7 +2657,7 @@ header #board {
           <option value="concourse">穿堂層</option>
         </select>
         <button id="look">視角回正</button>
-        <button id="street" title="以目前示意站名搜尋 Google 地圖與街景" aria-label="Google 街景"><span>Google </span>街景</button>
+        <button id="journeyMenu">行程</button>
         <select id="cabView" aria-label="駕駛視角" hidden>
           <option value="seat">駕駛座</option>
           <option value="angle">右側斜視</option>
@@ -1717,7 +2676,37 @@ header #board {
         <div id="guidance">
           <div id="driveLine"><strong id="notch"></strong><span id="advice"></span></div>
           <div id="lineProgress"><i></i></div>
+          <div id="stopPrediction"></div>
+          <div id="telemetry"></div>
         </div>
+        <div id="serviceLine" hidden>
+          <span id="dispatch"></span>
+          <button id="doorAction" class="primary" hidden></button>
+          <button id="repair" hidden>復位</button>
+          <button id="results" hidden>看成績</button>
+        </div>
+        <div id="coaching" hidden><span id="stepHelp"></span><button id="skipCoach" aria-label="結束教學">×</button></div>
+        <div id="controller" hidden>
+          <div id="touchPanel" hidden>
+            <button id="arm" class="primary">轉鑰匙</button>
+            <div id="handleTrack">
+              <div aria-hidden="true"><b>P4</b><b>N</b><b>B3</b></div>
+              <input id="touchLever" type="range" aria-label="主控桿：B3 到 P4" min="-3" max="4" step="1" value="0" />
+            </div>
+            <button id="coast">N 惰行</button>
+            <button id="ato" aria-pressed="false">ATO</button>
+            <button id="wipe" aria-pressed="false">雨刷</button>
+          </div>
+          <button id="toggleLever" aria-expanded="false" aria-controls="touchPanel">主控桿</button>
+          <button id="emergency">急停</button>
+        </div>
+        <div id="stationTools" hidden>
+          <button id="escalator">電扶梯</button>
+          <button id="elevator">電梯</button>
+          <button id="tapCard">刷卡通行</button>
+        </div>
+        <div id="caption" hidden></div>
+        <div id="fps" hidden></div>
         <div id="feedback" hidden></div>
         <div id="target" aria-hidden="true" hidden></div>
         <span id="report" role="status" aria-atomic="true"></span>
@@ -1733,6 +2722,75 @@ header #board {
           <button id="exitStation">出月台</button>
           <button id="downConcourse">下穿堂層</button>
         </div>
+      </div>
+    </dialog>
+    <dialog id="journeys" aria-labelledby="journeyTitle">
+      <div class="journeyTop">
+        <h2 id="journeyTitle">行程中心</h2>
+        <button id="setupTab" aria-pressed="true">設定</button>
+        <button id="recordsTab" aria-pressed="false">成績</button>
+        <button id="closeJourneys" aria-label="關閉行程中心">×</button>
+      </div>
+      <div id="setupPane">
+        <div id="modeChoices" role="group" aria-label="遊戲模式">
+          <button data-game="free"><b>自由駕駛</b><small>自選起點與方向，環線行駛</small></button>
+          <button data-game="service"><b>營運模式</b><small>全線 20 站，準點載客</small></button>
+          <button data-game="precision"><b>精準停車</b><small>挑戰站標前後 0.5 m 內</small></button>
+          <button data-game="fault"><b>故障排除</b><small>處理牽引跳脫與門鎖異常</small></button>
+          <button data-game="passenger"><b>乘客模式</b><small>自動行車，沿途自由上下車</small></button>
+          <button data-game="maintenance"><b>維修教學</b><small>辨識零件，逐步拆解與組回</small></button>
+        </div>
+        <div id="tripOptions">
+          <div class="tripGrid">
+            <label>起點<select id="departure"></select></label>
+            <label>方向<select id="direction"><option value="B">B 端 → G01</option><option value="A">A 端 → G19/A15</option></select></label>
+            <label>天氣<select id="weather"><option value="clear">晴天</option><option value="cloudy">陰天</option><option value="rain">下雨</option><option value="fog">濃霧</option></select></label>
+            <label>出發時間<input id="startTime" type="time" value="16:30" /></label>
+          </div>
+          <div class="tripSwitches">
+            <label><input type="checkbox" id="protect" checked />ATP 超速防護</label>
+            <label><input type="checkbox" id="dayCycle" />日夜快轉 ×60</label>
+            <label><input type="checkbox" id="voice" checked />中英廣播</label>
+            <label><input type="checkbox" id="tutorial" checked />發車教學</label>
+          </div>
+          <div id="itinerary"></div>
+        </div>
+        <div class="gameSettings">
+          <select id="performance" aria-label="行車畫質"><option value="auto">自動畫質</option><option value="high">高畫質</option><option value="low">省電模式</option></select>
+          <label><input type="checkbox" id="showFps" /> FPS</label>
+          <button id="fullscreen">全螢幕</button>
+          <button id="street" title="以目前示意站名搜尋 Google 地圖與街景" aria-label="Google 街景" hidden>街景 ↗</button>
+          <button id="install" hidden>安裝到裝置</button>
+        </div>
+        <div class="tripNote" id="gamepad"></div>
+        <div class="tripNote" id="appNote" role="status"></div>
+      </div>
+      <div id="recordsPane" hidden>
+        <div id="summary"></div>
+        <details id="schedule" hidden>
+          <summary>本次時刻表</summary>
+          <div class="tableWrap">
+            <table>
+              <thead><tr><th>車站</th><th>表定到站</th><th>預定發車</th><th>實際到站</th><th>下／上車</th></tr></thead>
+              <tbody id="timeRows"></tbody>
+            </table>
+          </div>
+        </details>
+        <div class="gameSettings">
+          <select id="recordScope" aria-label="成績範圍"><option value="run">本次行程</option><option value="all">本機紀錄</option></select>
+          <button id="clearHistory">清除本機紀錄</button>
+        </div>
+        <div class="tableWrap">
+          <table>
+            <thead><tr><th>車站</th><th>分數</th><th>停車位置</th><th>超速</th><th>到站時間差</th></tr></thead>
+            <tbody id="scoreRows"></tbody>
+          </table>
+        </div>
+        <p class="tripNote">依最近停站排序。前後 5 秒算準點。未停站記 0 分；未完成上下客及鎖門，不結算。最多在此裝置保留 200 站。</p>
+      </div>
+      <div class="journeyActions">
+        <button id="resumeTrip">繼續行程</button>
+        <button id="startTrip">開始行程 →</button>
       </div>
     </dialog>
     <dialog id="instructions" aria-label="乘車與駕駛說明">
@@ -1751,7 +2809,10 @@ header #board {
         紅圈為限速，進站時依建議速度提前減速。盡量停在 0 公尺，超速與緊急制動會扣分。停穩時按 M 或轉動模式旋鈕啟用自動行車，推至 P 段後自動駛至下一站。途中按 M、回 N 或制動會切回手動，停穩後才能再次啟用自動行車。
       </p>
       <p>
-        每站相距 500 公尺，在站牌前後 12 公尺內停穩即到站。停穩才能合蓋或換端，兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
+        每站相距 500 公尺。B3 預測以目前速度、坡度、載重與天氣估算立即常用全制動的停車點。ATP 啟用時超過限速 2 km/h 會自動制動。到站前後 12 公尺內停穩，按 O 開門、等待上下客、再按 O 關門，鎖門後才計分及放行。準點以預定到站時間前後 5 秒計。
+      </p>
+      <p>
+        前窗與車外可展開「主控桿」。手把按 A 轉鑰匙、掀蓋或開關門，RB／LB 加減段，十字鍵下回 N，B 急停，Y 切換自動，X 鳴笛，右搖桿環顧，開始鍵暫停／繼續。故障依提示處理後按 R 復位。兩端各有鑰匙。開啟說明或離開視窗會暫停行程，點畫面繼續。此為模擬體驗，並非實車操作指引。
       </p>
       <p>
         列車到站停穩後，可在客室開啟車門、出月台，再由月台樓梯下到穿堂層。使用方向鍵環顧，用 W、A、S、D 或「前進／後退」移動。
@@ -8109,6 +9170,11 @@ const ROUTE_TEXTURES = {
 </script>
 <script>
 const railVertexShader = `
+#ifdef INSPECT_ASSEMBLY
+uniform vec3 cutNormal;
+uniform float cutLimit;
+varying float cutDepth;
+#endif
 attribute vec3 finish;
 attribute vec3 albedo;
 attribute float cavity;
@@ -8117,6 +9183,9 @@ varying vec3 co, N, pt, wo, fini, lc;
 varying float role;attribute float partRole;
 varying float shadow;
 void main(){
+#ifdef INSPECT_ASSEMBLY
+ cutDepth=dot(cutNormal,(modelMatrix*vec4(position,1.)).xyz)-cutLimit;
+#endif
  co=albedo; fini=finish; pt=position; N=normal; lc=origin;
  shadow=cavity;role=partRole;
  wo=vec3(modelViewMatrix[0][2],modelViewMatrix[1][2],modelViewMatrix[2][2]);
@@ -8125,6 +9194,10 @@ void main(){
 }`;
 
 const railFragmentShader = `
+#ifdef INSPECT_ASSEMBLY
+uniform float shellAlpha;
+varying float cutDepth;
+#endif
 uniform float chosen,shine,lum,turn,ambient,textureOn,aoMix;
 uniform sampler2D atlas;varying float role;
 varying vec3 co,N,pt,wo,fini,lc;
@@ -8159,6 +9232,10 @@ vec3 rectLight(vec3 n,vec3 V,vec3 L,vec3 f0,float rough,float radius){
  return nl*D*G*mix(f0,vec3(1.),fifth(1.-lh));
 }
 void main(){
+#ifdef INSPECT_ASSEMBLY
+ float edgeWidth=max(0.000001,fwidth(cutDepth));
+ if(cutDepth>0.) discard;
+#endif
  int mid=int(floor(fini.z*255.+.5));
  int kind=int(role*255.+.5);
  bool glass=mid==30||mid==3;
@@ -8252,7 +9329,12 @@ void main(){
  rgb=min(rgb,vec3(.64))+over/(1.+over/.361);
  vec3 res=sqrt(max(vec3(0.),rgb));
  res=mix(res,vec3(1.,.445,.096),chosen*(.345+.54*fr));
+#ifdef INSPECT_ASSEMBLY
+ float section=1.-smoothstep(.25,1.65,-cutDepth/edgeWidth);
+ gl_FragColor=vec4(mix(res,vec3(1.,.47,.13),section),mix(shellAlpha,1.,section));
+#else
  gl_FragColor=vec4(res,1.);
+#endif
 }`;
 
 </script>
@@ -8555,7 +9637,26 @@ function stopName(index) {
 
 // One combined master controller. Positive notches are traction, zero
 // coasts, negative notches build brake pressure, and the last detent is EB.
-function newJourney() {
+function newJourney(options = {}) {
+  const scenario = options.mode ?? "free";
+  const finite = scenario !== "free";
+  const passenger = scenario === "passenger";
+  const last = routeStops.length - 1;
+  const origin = clamp(
+    Math.round(options.station ?? (finite && options.end === "A" ? last : 0)),
+    0,
+    last,
+  );
+  const initialEnd =
+    finite && (origin === 0 || origin === last)
+      ? origin === 0
+        ? "B"
+        : "A"
+      : (options.end ?? (finite ? "B" : "A"));
+  const weather = options.weather ?? "clear";
+  const grip = { rain: 0.84, fog: 0.93, cloudy: 0.98, clear: 1 };
+  const runSeconds = Math.round(52 + 22 * (1 - (grip[weather] ?? 1)));
+  const dwellSeconds = passenger ? 10 : 8;
   const desk = () => ({
     unlocked: false,
     turn: 0,
@@ -8564,11 +9665,30 @@ function newJourney() {
     held: false,
   });
   const train = {
+    scenario,
+    origin,
+    assignedEnd: finite ? initialEnd : null,
+    runSeconds,
+    dwellSeconds,
+    firstDeparture: null,
+    weather,
+    atp: options.atp ?? finite,
+    atpActive: false,
+    passengers: clamp(Math.round(options.passengers ?? 54), 0, 280),
+    exchangeSeconds: passenger ? 7 : 4,
+    exchangeProgress: 0,
+    onPlatform: false,
+    service: null,
+    history: [],
+    finished: false,
+    fault: null,
+    departureTime: null,
+    scheduledArrival: null,
     A: desk(),
     B: desk(),
     end: null,
     speed: 0,
-    position: 0,
+    position: origin * 500,
     notch: 0,
     effort: 0,
     pressure: 0,
@@ -8591,8 +9711,8 @@ function newJourney() {
       wiper: false,
       demister: false,
       door: "closed",
-      mode: "manual",
-      direction: "forward",
+      mode: passenger ? "auto" : "manual",
+      direction: initialEnd === "B" ? "reverse" : "forward",
       reset: false,
       confirm: false,
       horn: false,
@@ -8606,11 +9726,15 @@ function newJourney() {
       return this.speed > 0 || this.notch > 0;
     },
     get ready() {
-      return !!this.cab?.open && !this.cab.held && this.cab.angle === 1;
+      return (
+        passenger ||
+        (!!this.cab?.open && !this.cab.held && this.cab.angle === 1)
+      );
     },
     get mode() {
       if (this.paused) return "已暫停";
       if (this.notch === -4) return "緊急制動";
+      if (this.atpActive) return "ATP 制動";
       if (this.notch === 0) return this.speed ? "惰行" : "停車";
       return (this.notch > 0 ? "牽引 P" : "制動 B") + Math.abs(this.notch);
     },
@@ -8619,13 +9743,63 @@ function newJourney() {
       return this.controls.direction === "reverse" ? 1 : -1;
     },
     get doorsLocked() {
-      return this.controls.door === "closed" && !this.doorProgress;
+      return (
+        this.controls.door === "closed" &&
+        !this.doorProgress &&
+        this.fault?.id !== "door"
+      );
+    },
+    get platformSide() {
+      return this.direction === 1 ? "right" : "left";
+    },
+    get terminal() {
+      return this.direction === 1 ? last : 0;
     },
     get tractionLock() {
+      if (this.finished) return "本次行程已結束";
+      if (this.fault) return this.fault.title;
+      if (this.atpActive) return "ATP 自動制動";
       if (!this.controls.power) return "主電源關閉";
+      if (this.service?.phase === "open") return "到站・請開啟月台側車門";
+      if (this.service?.phase === "exchange") return "乘客上下車中";
+      if (this.service?.phase === "close") return "請關閉車門";
       if (!this.doorsLocked) return "車門未鎖閉";
       if (this.controls.alarm) return "警報未復位";
+      if (
+        finite &&
+        !this.leg &&
+        Math.abs(this.position - this.terminal * 500) <= 12
+      )
+        return "已在端站・請換端";
       return "";
+    },
+    // Simulated grades alternate between stations. Positive means uphill
+    // relative to the active cab, not to the route's world coordinate.
+    get grade() {
+      return this.direction * 8 * Math.sin((Math.PI * this.position) / 500);
+    },
+    get performanceFactor() {
+      // Two-car reference mass (tonnes) with 75 kg per passenger.
+      return ((grip[this.weather] ?? 1) * 72) / (68 + this.passengers * 0.075);
+    },
+    get brakingDistance() {
+      // Approximate B3 run-out, including cylinder fill and mean drag.
+      const v = this.speed;
+      const fill = Math.max(0, 0.75 - this.pressure) / 0.68;
+      const decel =
+        1.69 * 0.75 * this.performanceFactor +
+        this.grade * 0.00981 +
+        0.028 +
+        0.001 * v +
+        0.00018 * v * v;
+      return (v * fill * fill * 0.68) / 1.5 + (v * v) / (2 * decel);
+    },
+    get scheduleDelta() {
+      if (this.service?.entry) return this.service.entry.delay;
+      if (this.finished) return this.result?.delay ?? 0;
+      return this.scheduledArrival == null
+        ? 0
+        : this.clock - this.scheduledArrival;
     },
     get speedLimit() {
       // A lower speed board on the high-curvature middle of each interval.
@@ -8634,14 +9808,27 @@ function newJourney() {
         : 80;
     },
     get targetSpeed() {
-      if (this.tractionLock || this.notch === -4) return 0;
+      if ((this.tractionLock && !this.atpActive) || this.notch === -4) return 0;
       const d = this.nextStopDistance;
-      // Allow for cylinder fill before a comfortable 0.87 m/s² approach.
-      const approach =
-        3.6 * Math.sqrt(1.74 * Math.max(0, d - this.speed * 0.7));
-      return Math.min(this.speedLimit, Math.round(approach));
+      // Warn before the speed board rather than on the first overspeed frame.
+      const offset = (((this.position * this.direction) % 500) + 500) % 500;
+      const curve = (Math.asin(0.82) * 500) / Math.PI;
+      const decel = 0.87 * this.performanceFactor + this.grade * 0.00981;
+      const allowed = (remaining, final) =>
+        3.6 *
+        Math.sqrt(
+          (final / 3.6) ** 2 +
+            2 * decel * Math.max(0, remaining - this.speed * 0.7),
+        );
+      return Math.min(
+        this.speedLimit,
+        Math.round(allowed(d, 0)),
+        offset < curve ? Math.round(allowed(curve - offset, 65)) : 80,
+      );
     },
     get nextStopDistance() {
+      if (this.service?.entry) return -this.service.entry.error;
+      if (this.finished) return 0;
       const x = this.position * this.direction;
       return this.leg
         ? this.leg.stop - x
@@ -8651,22 +9838,33 @@ function newJourney() {
       const x = this.position * this.direction;
       const nearest = Math.round(x / 500);
       const arrived = Math.abs(x - nearest * 500) <= 12 && !this.speed;
-      const target = arrived
-        ? nearest
-        : this.leg
-          ? this.leg.stop / 500
-          : Math.floor(x / 500) + 1;
+      const target = this.finished
+        ? this.result.index * this.direction
+        : arrived
+          ? nearest
+          : this.leg
+            ? this.leg.stop / 500
+            : Math.floor(x / 500) + 1;
       return {
+        index:
+          (((target * this.direction) % routeStops.length) +
+            routeStops.length) %
+          routeStops.length,
         name: stopName(target * this.direction),
         arrived,
         remaining: Math.ceil(target * 500 - x),
       };
     },
     changeEnd(end) {
+      if (passenger) return end == null;
+      if (finite && end && end !== initialEnd) return false;
       if (this.moving) return false;
       if (end) {
         this.controls.direction = end === "B" ? "reverse" : "forward";
-        if (this.leg && this.leg.direction !== this.direction) this.leg = null;
+        if (this.leg && this.leg.direction !== this.direction) {
+          this.leg = null;
+          this.scheduledArrival = null;
+        }
       }
       this.end = end;
       this.paused = false;
@@ -8675,6 +9873,7 @@ function newJourney() {
     },
     resetController() {
       this.autoStop = null;
+      this.atpActive = false;
       this.notch =
         this.pressure =
         this.effort =
@@ -8708,8 +9907,28 @@ function newJourney() {
       this.controls.mode = "auto";
       return "自動行車・推至 P 段發車";
     },
+    beginLeg(stop) {
+      this.firstDeparture ??= this.clock;
+      this.departureTime = this.clock;
+      this.scheduledArrival ??= this.clock + runSeconds;
+      this.leg = {
+        stop,
+        direction: this.direction,
+        overspeedSeconds: 0,
+        speedPenalty: 0,
+        emergency: false,
+        interventions: 0,
+        tripTest: scenario === "fault" && this.history.length % 2 === 0,
+      };
+      this.exchangeProgress = 0;
+    },
     setLever(notch) {
       if (!this.ready || this.paused || (this.notch === -4 && this.speed > 0))
+        return;
+      if (
+        (this.atpActive || (this.fault?.id === "traction" && this.speed > 0)) &&
+        notch > -3
+      )
         return;
       if (notch > 0 && (this.tractionLock || this.notch === -4)) return;
       const departing = !this.moving;
@@ -8720,33 +9939,49 @@ function newJourney() {
       if (this.notch > 0) {
         if (!this.leg) {
           const stop = this.position * this.direction + this.nextStopDistance;
-          this.leg = {
-            stop: Math.round(stop / 500) * 500,
-            direction: this.direction,
-            penalty: 0,
-          };
+          this.beginLeg(Math.round(stop / 500) * 500);
           this.result = null;
         }
         if (departing && this.controls.mode === "auto") {
           this.autoStop = this.leg.stop;
         }
       }
-      if (this.leg && this.notch === -4)
-        this.leg.penalty = Math.max(30, this.leg.penalty);
+      if (this.leg && this.notch === -4) this.leg.emergency = true;
     },
     toggleDoors(side = "platform") {
       if (this.paused || this.moving || !this.station.arrived)
         return "請在站內停穩後再操作車門";
       if (!this.controls.power) return "請先開啟主電源";
       // Platforms are on world −Y. Facing cab B reverses the driver's left/right.
-      const platform = this.end === "B" ? "right" : "left";
+      const platform = this.platformSide;
       if (side !== "platform" && side !== platform) return "非月台側，禁止開門";
       if (this.controls.door !== "closed") {
+        if (this.fault?.id === "door") return this.fault.action;
+        if (this.service?.phase === "exchange") return "乘客上下車中，請稍候";
+        if (this.onPlatform) return "請先回到車廂";
         this.controls.door = "closed";
+        if (this.service) this.service.phase = "locking";
         return "車門關閉中";
       }
       this.doorSide = this.controls.door = "left";
+      if (this.service)
+        this.service.phase = this.exchangeProgress === 1 ? "close" : "exchange";
       return (platform === "left" ? "左" : "右") + "側月台開門";
+    },
+    resetFault() {
+      if (!this.fault) return "目前無故障";
+      if (this.fault.id === "traction" && (this.moving || this.notch !== 0))
+        return this.fault.action;
+      if (
+        this.fault.id === "door" &&
+        (this.doorProgress < 1 || this.controls.door === "closed")
+      )
+        return this.fault.action;
+      const repaired = this.fault.id;
+      this.fault = null;
+      return repaired === "door"
+        ? "門鎖已復位，請再次關門"
+        : "牽引已復位，可重新發車";
     },
     setSupply(power, standby) {
       if (this.moving || !this.doorsLocked) return "請先停穩並關好車門";
@@ -8755,68 +9990,196 @@ function newJourney() {
       this.resetController();
       return power ? "主電源接通" : standby ? "備用電源・牽引切斷" : "電源關閉";
     },
+    recordStop(entry) {
+      const precision = Math.abs(entry.error) <= 0.5;
+      const onTime = Math.abs(entry.delay) <= 5;
+      const deductions = {
+        position: Math.round(Math.abs(entry.error) * 4),
+        overspeed: Math.round(entry.speedPenalty),
+        emergency: entry.emergency ? 30 : 0,
+        schedule:
+          scenario === "service"
+            ? Math.ceil(Math.max(0, Math.abs(entry.delay) - 5))
+            : 0,
+      };
+      const score =
+        entry.missed || (scenario === "precision" && !precision)
+          ? 0
+          : Math.max(
+              0,
+              100 - Object.values(deductions).reduce((a, b) => a + b, 0),
+            );
+      this.result = { ...entry, score, precision, onTime, deductions };
+      this.history.push(this.result);
+      if (!entry.missed) this.served++;
+      this.finished = entry.terminal;
+      this.scheduledArrival += runSeconds + dwellSeconds;
+    },
     updateService(dt) {
       const leg = this.leg;
       if (!leg) return;
       const d = this.nextStopDistance;
-      leg.penalty +=
-        Math.max(0, this.speed * 3.6 - this.speedLimit - 1) * dt * 0.42;
+      const excess = this.speed * 3.6 - this.speedLimit;
+      if (excess > 0) leg.overspeedSeconds += dt;
+      leg.speedPenalty += Math.max(0, excess - 1) * dt * 0.42;
       if (d < -12 || (Math.abs(d) <= 12 && !this.moving)) {
         const missed = d < -12;
-        const score = missed
-          ? 0
-          : Math.max(0, Math.round(100 - 4 * Math.abs(d) - leg.penalty));
-        this.result = {
-          name: stopName((leg.stop / 500) * this.direction),
+        const index = (leg.stop / 500) * this.direction;
+        const entry = {
+          index:
+            ((index % routeStops.length) + routeStops.length) %
+            routeStops.length,
+          name: stopName(index),
+          terminal: finite && index === this.terminal,
           error: -d,
-          score,
           missed,
           auto: this.autoStop !== null,
+          overspeedSeconds: leg.overspeedSeconds,
+          speedPenalty: leg.speedPenalty,
+          emergency: leg.emergency,
+          interventions: leg.interventions,
+          elapsed: this.clock - this.departureTime,
+          arrival: this.clock,
+          scheduled: this.scheduledArrival,
+          delay: this.scheduleDelta,
         };
         this.autoStop = null;
+        this.leg = null;
         if (missed) {
-          leg.stop += 500;
-          leg.penalty = 0;
+          this.recordStop(entry);
           this.takeOver();
+          if (this.finished) this.notch = -4;
+          else this.beginLeg(leg.stop + 500);
         } else {
-          this.served++;
-          this.leg = null;
+          // A stop alone is not service. Keep its signed arrival error and
+          // timetable snapshot until the doors have physically locked again.
+          this.service = {
+            phase: "open",
+            entry,
+            sensorTest: scenario === "fault" && this.history.length % 2 === 1,
+          };
+          if (passenger) this.toggleDoors();
+        }
+      }
+    },
+    serviceDoors(dt, reduced) {
+      const s = this.service;
+      const opening = this.controls.door !== "closed";
+      const travel = reduced ? 1 : dt / 1.25;
+      const fullyOpen = this.doorProgress === 1;
+      if (
+        s?.phase === "locking" &&
+        s.sensorTest &&
+        this.doorProgress - travel <= 0.3
+      ) {
+        s.sensorTest = false;
+        this.fault = {
+          id: "door",
+          title: "門鎖訊號異常",
+          action: "重新開門，等門全開後按復位",
+        };
+        this.doorProgress = 0.3;
+      }
+      if (opening || this.fault?.id !== "door")
+        this.doorProgress = clamp(
+          this.doorProgress + (opening ? travel : -travel),
+          0,
+          1,
+        );
+      if (this.doorsLocked) this.doorSide = "closed";
+      if (!s) return;
+      if (s.phase === "exchange" && fullyOpen) {
+        this.exchangeProgress = Math.min(
+          1,
+          this.exchangeProgress + dt / this.exchangeSeconds,
+        );
+        if (this.exchangeProgress >= 1 - 1e-9) {
+          this.exchangeProgress = 1;
+          s.phase = "close";
+          const n = this.station.index;
+          s.alighting = s.entry?.terminal
+            ? this.passengers
+            : Math.min(this.passengers, 5 + ((n * 7) % 16));
+          s.boarding = s.entry?.terminal
+            ? 0
+            : Math.min(
+                280 - this.passengers + s.alighting,
+                8 + ((n * 11) % 19),
+              );
+          this.passengers += s.boarding - s.alighting;
+        }
+      }
+      if (passenger && s.phase === "close" && !this.onPlatform)
+        this.toggleDoors();
+      if (s.phase === "locking" && this.doorsLocked) {
+        if (s.entry)
+          this.recordStop({
+            ...s.entry,
+            boarding: s.boarding,
+            alighting: s.alighting,
+            passengers: this.passengers,
+          });
+        this.service = null;
+        if (passenger && !this.onPlatform) {
+          if (this.finished) this.toggleDoors();
+          else this.setLever(1);
         }
       }
     },
     tick(dt, reduced = false) {
       if (this.paused) return;
-      this.clock += dt;
-      const opening = this.controls.door !== "closed";
-      const travel = reduced ? 1 : dt / 1.25;
-      this.doorProgress = clamp(
-        this.doorProgress + (opening ? travel : -travel),
-        0,
-        1,
-      );
-      if (this.doorsLocked) this.doorSide = "closed";
       for (const c of [this.A, this.B]) {
         const step = reduced ? 1 : dt;
         c.turn = clamp(c.turn + (c.unlocked ? 1 : -1) * step * 5, 0, 1);
         if (!c.held)
           c.angle = clamp(c.angle + (c.open ? 1 : -1) * step * 1.75, 0, 1);
       }
-      if (!this.ready) return;
-      // Fixed upper step for repeatable traction/brake transients at low FPS.
-      for (let remaining = dt; remaining > 1e-9; remaining -= 0.02)
-        this.integrate(Math.min(remaining, 0.02));
+      // Advance the platform and timetable with the same substeps as the
+      // train, including when no cab is occupied or the frame rate drops.
+      if (dt === 0 && reduced) this.serviceDoors(0, true);
+      for (let remaining = dt; remaining > 1e-9; remaining -= 0.02) {
+        const step = Math.min(remaining, 0.02);
+        this.clock += step;
+        this.serviceDoors(step, reduced);
+        if (this.ready) this.integrate(step);
+      }
     },
     integrate(dt) {
       const v = this.speed;
+      const factor = this.performanceFactor;
+      const slope = this.grade * 0.00981;
+      if (this.leg?.tripTest && this.nextStopDistance <= 340) {
+        this.leg.tripTest = false;
+        this.fault = {
+          id: "traction",
+          title: "牽引保護跳脫",
+          action: "制動停穩，回 N 後按復位",
+        };
+        this.setLever(-3);
+      }
+      if (this.atp && !this.atpActive && v * 3.6 > this.speedLimit + 2) {
+        this.atpActive = true;
+        if (this.leg) this.leg.interventions++;
+        this.takeOver();
+      }
+      if (this.atpActive && v * 3.6 <= this.speedLimit - 2) {
+        this.atpActive = false;
+        if (this.notch === -3) this.notch = 0;
+      }
+      if (
+        (this.atpActive || (this.fault?.id === "traction" && v > 0)) &&
+        this.notch !== -4
+      )
+        this.notch = -3;
       if (this.autoStop !== null) {
         // Drive the same physical notches as the player, including brake lag.
         const d = this.nextStopDistance;
         const target = Math.min(
           63 / 3.6,
-          Math.sqrt(1.55 * Math.max(0, d - 0.42 * v)),
+          Math.sqrt(2 * (0.775 * factor + slope) * Math.max(0, d - 0.42 * v)),
         );
         const gap = target - v;
-        if (d < 0.65) this.notch = -3;
+        if (d < 0.33) this.notch = -3;
         else if (gap < -0.4) this.notch = -3;
         else if (gap < 0.18 && target < 17.5) this.notch = -2;
         else if (gap < 0.45) this.notch = 0;
@@ -8837,9 +10200,10 @@ function newJourney() {
         -(brake ? 3.5 : 1.8) * dt,
         0.82 * dt,
       );
-      const pull = this.effort * Math.min(1.19, 17 / Math.max(1, v));
-      const drag = v > 0 ? 0.028 + 0.0015 * v + 0.00036 * v * v : 0;
-      const retard = this.pressure * (emergency ? 2.05 : 1.69);
+      const pull = this.effort * factor * Math.min(1.19, 17 / Math.max(1, v));
+      // A holding brake prevents an unattended roll on downhill platforms.
+      const drag = v > 0 ? slope + 0.028 + 0.0015 * v + 0.00036 * v * v : 0;
+      const retard = factor * this.pressure * (emergency ? 2.05 : 1.69);
       this.speed = clamp(v + dt * (pull - drag - retard), 0, 80 / 3.6);
       this.position += (this.direction * dt * (v + this.speed)) / 2;
       this.updateService(dt);
@@ -8853,7 +10217,899 @@ function newJourney() {
         (this.acceleration * 0.012 - this.pitch) * (1 - Math.exp(-dt * 5));
     },
   };
+  if (passenger) {
+    train.service = { phase: "open", entry: null };
+    train.toggleDoors();
+  }
   return train;
+}
+
+</script>
+<script>
+// Track locations are signed metres. Positive and negative journeys share the
+// same portals; the S-curve and the 2.5 km urban district repeat together at 5 km.
+function routeDistrict(index) {
+  return ((index % 5) + 5) % 5;
+}
+
+function isUndergroundStation(index) {
+  const district = routeDistrict(index);
+  return district === 2 || district === 3;
+}
+
+function routeFade(x) {
+  const t = clamp(x, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function routeTunnelDepth(position) {
+  const distance = Math.abs(position - 2500 * Math.round(position / 2500));
+  return routeFade((distance - 731) / 38);
+}
+
+function routeConditions(train) {
+  const hour = train.hour ?? 12;
+  const phase = ((hour - 6) * Math.PI) / 12;
+  const altitude = Math.sin(phase);
+  const day = routeFade((altitude + 0.15) / 0.46);
+  const dusk = 1 - routeFade(Math.abs(altitude + 0.01) / 0.36);
+  const tunnel = routeTunnelDepth(train.position);
+  const rain = train.weather === "rain";
+  const fog = train.weather === "fog";
+  const storm = rain
+    ? 0.86
+    : fog
+      ? 0.92
+      : train.weather === "cloudy"
+        ? 0.62
+        : 0;
+  const distance = fog ? 67 : rain ? 132 : storm ? 172 : 210;
+  return {
+    day,
+    dusk,
+    storm,
+    tunnel,
+    rain,
+    fog,
+    phase,
+    altitude,
+    fogFar: distance + (125 - distance) * tunnel,
+  };
+}
+
+// Used by both the panorama and far surfaces. Work in linear colour until the
+// final output transform; terrain keeps its silhouette after sunset.
+const routeSkyShader = `
+  uniform sampler2D routeSky;
+  uniform float skyAngle, daylight, twilight, cloudCover, bore, routeVisibility;
+  uniform vec3 sunlightDir, routeMist;
+  vec3 horizon(vec3 ray){
+    vec3 d=normalize(ray);
+    float u=fract(.5-(atan(d.y,d.x)-skyAngle)/6.2831853);
+    float v=.479+asin(clamp(d.z,-1.,1.))/3.14159265;
+    float seam=.5*(1.-smoothstep(.0,.024,min(u,1.-u)));
+    vec3 c=texture2D(routeSky,vec2(u,v)).rgb;
+    if(seam>0.) c=mix(c,texture2D(routeSky,vec2(1.-u,v)).rgb,seam);
+    float luma=dot(c,vec3(.213,.715,.072));
+    float rim=1.-smoothstep(.02,.53,abs(d.z));
+    float alignment=max(0.,dot(d,sunlightDir));
+    vec3 blueHour=c*vec3(.025,.038,.095)+vec3(.002,.006,.017);
+    c=mix(blueHour,c,daylight);
+    c=mix(c,c*vec3(.94,.49,.39)+vec3(.62,.157,.04)*rim*(.24+.76*alignment),twilight);
+    c=mix(c,(.074+.63*luma)*vec3(.72,.81,.87)*(.095+.905*daylight),cloudCover);
+    c+=(1.-cloudCover)*vec3(1.,.62,.255)*(.5*pow(alignment,32.)+1.7*smoothstep(.99955,.99979,alignment))
+        *smoothstep(-.03,.04,d.z);
+    c=mix(c,routeMist,cloudCover*rim*.82);
+    return mix(c,routeMist,bore);
+  }
+`;
+
+function buildRouteLighting(
+  scene,
+  skyUniforms,
+  sun,
+  fill,
+  ground,
+  foliage,
+  water,
+  ballast,
+) {
+  Object.assign(skyUniforms, {
+    daylight: { value: 1 },
+    twilight: { value: 0 },
+    cloudCover: { value: 0 },
+    bore: { value: 0 },
+    routeVisibility: { value: 210 },
+    routeMist: { value: scene.fog.color },
+    sunlightDir: { value: vec(0, 0, 1) },
+  });
+  const dayFog = new THREE.Color(0xc5d7dc),
+    wetFog = new THREE.Color(0x9cafb6);
+  const sunset = new THREE.Color(0xf2aa79),
+    blue = new THREE.Color(0x738dbb);
+  const nightFog = new THREE.Color(0x172942),
+    tunnelFog = new THREE.Color(0x232d36);
+  const white = new THREE.Color(0xffffff);
+  const spots = buildRain(scene);
+  return (train, yaw) => {
+    const c = routeConditions(train);
+    const { day, dusk, storm, tunnel, fogFar } = c;
+    const open = 1 - tunnel;
+    skyUniforms.daylight.value = day;
+    skyUniforms.twilight.value = dusk;
+    skyUniforms.cloudCover.value = storm;
+    skyUniforms.bore.value = tunnel;
+    skyUniforms.routeVisibility.value = fogFar;
+    const dir = skyUniforms.sunlightDir.value;
+    dir
+      .set(-Math.cos(c.phase) - 0.36, 0.52, c.altitude * 0.85)
+      .normalize()
+      .applyAxisAngle(sun.shadow.camera.up, -yaw);
+    sun.position.copy(dir);
+    sun.position.z = Math.max(0.17, Math.abs(dir.z));
+    sun.position.setLength(33);
+    sun.color
+      .set(0xfff3d9)
+      .lerp(sunset, dusk)
+      .lerp(blue, (1 - day) * (1 - dusk));
+    sun.intensity =
+      (0.09 + day * 2.15 + dusk * 0.38) * (1 - storm * 0.98) * open;
+    fill.color
+      .set(0xc1d2fa)
+      .lerp(white, day * 0.81)
+      .lerp(sunset, dusk * (1 - storm) * 0.34);
+    fill.groundColor
+      .set(0x8e9baf)
+      .lerp(dayFog, day)
+      .lerp(white, tunnel * 0.65);
+    fill.intensity = (0.67 + day * 0.79) * open + tunnel * 1.03;
+    scene.environmentIntensity =
+      (0.095 + day * 0.55) * (1 - storm * 0.53) * open + tunnel * 0.15;
+    scene.fog.near = fogFar * (c.fog ? 0.082 : 0.21);
+    scene.fog.far = fogFar;
+    scene.fog.color
+      .copy(nightFog)
+      .lerp(dayFog, day)
+      .lerp(sunset, dusk * 0.71)
+      .lerp(wetFog, storm * (0.18 + day * 0.82))
+      .lerp(tunnelFog, tunnel);
+    const tint = foliage.color
+      .copy(blue)
+      .lerp(white, day)
+      .lerp(sunset, dusk * 0.52)
+      .multiplyScalar((0.12 + day * 0.88) * (1 - storm * 0.42));
+    ground.color.copy(tint);
+    water.color.copy(tint);
+    ballast.roughness = c.rain ? 0.34 : 0.95;
+    ballast.color.set(c.rain ? 0xb1bdc1 : 0xffffff);
+    spots(train, c);
+    return c;
+  };
+}
+
+// Camera-facing rain streaks, evaluated in the train frame with signed track
+// displacement. The train interior, platform roof and tunnels shelter the eye.
+function buildRain(scene) {
+  const count = 3100;
+  const geometry = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 12),
+    uv = new Float32Array(count * 8);
+  const indices = new Uint16Array(count * 6);
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * 90,
+      y = (Math.random() - 0.5) * 44,
+      z = Math.random() * 18;
+    for (let j = 0; j < 4; j++) pos.set([x, y, z], 12 * i + 3 * j);
+    uv.set([-1, 0, 1, 0, 1, 1, -1, 1], i * 8);
+    const a = i * 4;
+    indices.set([a, a + 1, a + 2, a, a + 2, a + 3], i * 6);
+  }
+  geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  const time = { value: 0 },
+    travel = { value: 0 },
+    station = { value: 0 };
+  const drops = new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { time, travel, station },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `
+      uniform float time,travel,station;
+      varying float alpha;
+      void main(){
+        vec3 p=position;
+        p.x=mod(p.x-travel+time*1.7,90.)-45.;
+        p.z=mod(p.z-time*17.,18.)-6.4;
+        bool car=abs(p.x)<19.6 && abs(p.y)<1.67 && p.z<4.65;
+        bool roof=abs(p.x-station)<31.5 && p.y< -1.56 && p.y> -9.6 && p.z<5.92;
+        alpha=car||roof ? 0. : .39*(1.-smoothstep(15.,42.,distance(cameraPosition,p)));
+        p.z+=uv.y*.49;
+        p.x-=uv.y*.047;
+        vec4 view=modelViewMatrix*vec4(p,1.);
+        view.x+=uv.x*.012;
+        gl_Position=projectionMatrix*view;
+      }`,
+      fragmentShader: `
+      varying float alpha;
+      void main(){gl_FragColor=vec4(.77,.87,.98,alpha);}
+    `,
+    }),
+  );
+  drops.frustumCulled = false;
+  drops.visible = false;
+  scene.add(drops);
+  return (train, conditions) => {
+    drops.visible = conditions.rain && conditions.tunnel < 0.5;
+    if (!drops.visible) return;
+    time.value = (train.clock ?? 0) % 900;
+    travel.value = train.position % 90;
+    station.value = Math.round(train.position / 500) * 500 - train.position;
+    geometry.setDrawRange(0, (train.lowPower ? 950 : count) * 6);
+  };
+}
+
+// A double-track bore follows the same tangent as the sleepers. The two
+// possible curve phases are instanced in 100 m sections, then recycled in fog.
+function buildTunnels(corridor, { batch, glow }) {
+  const tiles = [];
+  const period = trackFrame(5000).x;
+  for (const start of [750, 3250]) {
+    for (let offset = 0; offset < 1000; offset += 100) {
+      const tile = new THREE.Group();
+      corridor.add(tile);
+      tiles.push({ tile, centre: start + offset + 50 });
+      const { put, finish } = batch(tile, false);
+      function piece(
+        s,
+        y,
+        z,
+        length,
+        depth,
+        height,
+        color,
+        roll = 0,
+        material,
+      ) {
+        const p = trackFrame(s, y);
+        put(
+          color,
+          p.x,
+          p.y,
+          z,
+          length,
+          depth,
+          height,
+          [roll, 0, p.yaw, "ZXY"],
+          undefined,
+          material,
+        );
+      }
+      function arch(s, width, thickness, color) {
+        const radius = 5.85,
+          count = 14;
+        const edge = 2 * radius * Math.tan(Math.PI / (count * 2)) + 0.09;
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * (i + 0.5)) / count;
+          piece(
+            s,
+            2.1 + radius * Math.cos(a),
+            3.25 + radius * Math.sin(a),
+            width,
+            edge,
+            thickness,
+            color,
+            a - Math.PI / 2,
+          );
+        }
+      }
+      for (let j = 0; j < 100; j += 10) {
+        const s = start + offset + j + 5;
+        if (Math.abs(s - Math.round(s / 500) * 500) < 40) continue;
+        arch(s, 10.26, 0.35, 0x646668);
+        arch(s - 5, 0.29, 0.6, 0x343c40);
+        for (const side of [-1, 1]) {
+          const edge = 2.1 + side * 5.85;
+          piece(s, edge, 1.39, 10.27, 0.37, 3.9, 0x676e6f);
+          piece(s - 5, edge, 1.39, 0.29, 0.62, 3.95, 0x343c40);
+          piece(s, 2.1 + side * 4.95, -0.25, 10.24, 2, 0.43, 0x575e61);
+          piece(s, edge - side * 1.33, -0.018, 10.22, 0.085, 0.025, 0xe5c174);
+          for (const z of [0.54, 0.72, 1.31])
+            piece(s, edge - side * 0.34, z, 10.27, 0.13, 0.078, 0x252f37);
+          piece(s, edge - side * 0.36, 1.91, 10.27, 0.055, 0.16, 0x0c8c87);
+          piece(s, edge - side * 0.38, 2.79, 4.1, 0.15, 0.29, 0x273137);
+          piece(
+            s,
+            edge - side * 0.47,
+            2.79,
+            3.82,
+            0.07,
+            0.14,
+            0xd3f5ff,
+            0,
+            glow,
+          );
+          if (j % 30 === 0) {
+            piece(s, edge - side * 0.44, 1.36, 0.85, 0.24, 1.25, 0x9c463a);
+            piece(
+              s,
+              edge - side * 0.57,
+              1.73,
+              0.46,
+              0.04,
+              0.075,
+              0xffedcd,
+              0,
+              glow,
+            );
+          }
+        }
+      }
+      if (offset === 0 || offset === 900) {
+        const s = start + (offset ? 1000 : 0),
+          outward = offset ? 1 : -1;
+        arch(s, 1.56, 0.82, 0xa0a39e);
+        arch(s - 1.3 * outward, 0.41, 0.51, 0x155958);
+        for (const side of [-1, 1]) {
+          piece(s, 2.1 + side * 9.85, 1.82, 2.1, 8.5, 12.1, 0x89928f);
+          piece(s, 2.1 + side * 11.4, 8.36, 2.1, 12.4, 2.4, 0x889392);
+          for (let n = 0; n < 9; n++) {
+            const station = s + outward * (n * 5 + 2.5);
+            const height = 7.45 - n * 0.8;
+            piece(
+              station,
+              2.1 + side * (6.28 + n * 0.21),
+              height / 2 - 0.4,
+              5.2,
+              0.55,
+              height,
+              0x798584,
+            );
+            piece(
+              station,
+              2.1 + side * (6.28 + n * 0.21),
+              height - 0.36,
+              5.25,
+              0.67,
+              0.15,
+              0xb6bfaf,
+            );
+          }
+        }
+        piece(s, 2.1, 10.22, 2.16, 35.2, 2.77, 0x788986);
+        piece(s, 2.1, 11.66, 2.52, 35.33, 0.34, 0x305c58);
+        piece(s + outward * 1.12, 2.1, 10.04, 0.12, 7.3, 0.52, 0x31464a);
+        for (const y of [-1, 5.2])
+          piece(
+            s + outward * 1.2,
+            y,
+            10.04,
+            0.11,
+            0.37,
+            0.22,
+            0xb6f577,
+            0,
+            glow,
+          );
+      }
+      finish();
+    }
+  }
+  return ({ position }, { fogFar }) => {
+    for (const { tile, centre } of tiles) {
+      const tileIndex = Math.round((position - centre) / 5000);
+      tile.position.x = tileIndex * period;
+      tile.visible =
+        Math.abs(position - centre - tileIndex * 5000) < fogFar + 85;
+    }
+  };
+}
+
+// Station architecture sits outside the walkable floor and rolling-stock
+// envelope. The station code remains the one drawn by the platform controller.
+function buildDistricts(platform, { batch, glow, cylinder, ball }) {
+  const palette = [0x168271, 0x2e618b, 0x1d8298, 0xb06039, 0x9d4937];
+  const districts = [];
+  const rim = new THREE.TorusGeometry(1, 0.019, 6, 50);
+  for (let district = 0; district < 5; district++) {
+    const group = new THREE.Group(),
+      accent = palette[district];
+    platform.add(group);
+    districts.push(group);
+    const { put, finish } = batch(group, false);
+    const lit = (...args) => put(...args, 0, undefined, glow);
+    if (isUndergroundStation(district)) {
+      // Recessed lights, tiled walls and a sequence of coloured portal frames.
+      put(0x393f41, 0, -1.2, 8.24, 81, 19.3, 0.53);
+      put(0x637476, 0, -9.84, -1.21, 81, 0.39, 5.5);
+      put(0x42454a, 0, -0.6, -6, 81, 20, 0.43);
+      for (const y of [-7.02, 8.03]) {
+        const face = y < 0 ? 1 : -1;
+        put(0x9aa5a7, 0, y, y < 0 ? 4.94 : 4.29, 81, 0.32, y < 0 ? 6.95 : 8.27);
+        for (const z of [1.94, 3.4, 5.9])
+          put(
+            accent,
+            0,
+            y + face * 0.186,
+            z,
+            80,
+            0.092,
+            z === 3.4 ? 0.91 : 0.24,
+          );
+        for (let x = -38; x < 40; x += 2) {
+          put(0x859396, x, y + face * 0.175, 3.93, 0.033, 0.044, 4.79);
+          if (district === 3)
+            put(
+              0xe6d5ab,
+              x,
+              y + face * 0.24,
+              3.4,
+              0.53,
+              0.053,
+              0.53,
+              Math.PI / 4,
+            );
+          else put(0x8dd9d1, x, y + face * 0.24, 3.4, 0.16, 0.055, 0.94, 0.47);
+        }
+      }
+      for (const y of [-4.7, 2.1, 7.06]) {
+        put(0x535f63, 0, y, 7.66, 80, 0.46, 0.66);
+        for (let x = -36; x <= 36; x += 6)
+          lit(0xe0f5ff, x, y, 7.315, 5.48, 0.2, 0.08);
+      }
+      for (const x of [-40, 40]) {
+        put(0x677577, x, -6.66, 3.6, 0.8, 5.98, 9.32);
+        put(0x475b5f, x, 2.1, 8.19, 0.98, 12.1, 0.64);
+        for (const side of [-1, 1])
+          put(0x566064, x, 2.1 + side * 8.6, -1.8, 0.92, 5, 4);
+      }
+      put(0x939a9c, 0, 7.1, 0.62, 80.8, 1.67, 1.14);
+      put(0x676d72, 0, -1.93, 0.48, 80.8, 0.34, 1.29);
+    } else {
+      // Split steel canopy, open daylight slots and a coloured curtain wall.
+      const terminal = district === 0,
+        harbor = district === 4;
+      put(accent, 0, -6.9, 5.92, 62, 0.31, 0.82);
+      put(accent, 0, -1.94, 5.95, 62, 0.19, 0.48);
+      lit(0xf3edcc, 0, -1.832, 5.79, 61.9, 0.036, 0.063);
+      for (let x = -30; x <= 30; x += 5) {
+        const crest = terminal
+          ? 6.56 + 0.66 * Math.cos((x * Math.PI) / 15)
+          : 6.33;
+        put(accent, x, -6.86, 4.18, 0.19, 0.19, 5.54);
+        put(0xe0dfcd, x, -5.52, crest, 0.156, 3.61, 0.13, [
+          harbor ? -0.33 : 0.25,
+          0,
+          0,
+        ]);
+        put(0xcfd5cf, x, -3.07, crest, 0.156, 2.99, 0.13, [
+          harbor ? 0.33 : -0.31,
+          0,
+          0,
+        ]);
+        put(terminal ? 0xb0ccc1 : 0xd9ded4, x, -6.83, 2.02, 4.95, 0.14, 1.02);
+        if (!harbor && x < 30)
+          for (let j = 1; j <= 3; j++)
+            put(0x9cb7b3, x + j * 1.25, -6.81, 4.02, 0.068, 0.12, 2.97);
+      }
+      if (terminal) {
+        // Arched transfer station over both tracks with deep cantilever ribs.
+        for (const x of [-29, -18, -6, 6, 18, 29]) {
+          put(accent, x, 7.51, 3.04, 0.32, 0.32, 7.63);
+          for (let j = 0; j < 8; j++) {
+            const y = -6.5 + j * 1.875 + 0.9375,
+              u = y - 1;
+            put(0xcee0d8, x, y, 8.6 - 0.033 * u * u, 0.38, 2.02, 0.27, [
+              -Math.atan(0.066 * u),
+              0,
+              0,
+            ]);
+          }
+        }
+        put(0x52847d, 0, 7.51, 6.91, 59, 0.38, 0.74);
+        lit(0xe0fff5, 0, 7.3, 6.73, 58.7, 0.036, 0.11);
+      } else if (!harbor) {
+        // An elevated link to a pair of glass office towers.
+        put(0xc2ced1, -22, 4.2, 7.14, 5.6, 39, 0.52);
+        put(0x3c616f, -22, 4.2, 8.67, 5.18, 38.7, 2.56);
+        put(0xd2d9db, -22, 4.2, 10.07, 5.63, 39, 0.31);
+        for (let y = -15; y < 24; y += 1.3)
+          for (const x of [-24.62, -19.38])
+            put(0x9eaeb3, x, y, 8.66, 0.074, 0.082, 2.62);
+        for (const side of [-1, 1]) {
+          const h = side === 1 ? 41 : 31;
+          const y = side * 27;
+          put(0x365b70, -22, y, h / 2 - 6.5, 15, 15, h);
+          for (let z = -3; z < h - 6; z += 3.34)
+            put(0x94acb9, -22, y, z, 15.21, 15.21, 0.21);
+          for (let x = -29; x <= -15; x += 2)
+            put(0x6c939e, x, y - 7.61 * side, h / 2 - 6.5, 0.12, 0.15, h);
+          put(0xe5e3d6, -22, y, h - 6.29, 15.4, 15.4, 0.47);
+        }
+      }
+    }
+    finish();
+  }
+  // The waterfront observation wheel is built once in its own coordinate
+  // system; only its rim and circular cabins turn, not its stationary legs.
+  const wheel = new THREE.Group(),
+    hub = new THREE.Group();
+  wheel.position.set(46, 30, 15.5);
+  wheel.add(hub);
+  districts[4].add(wheel);
+  const base = batch(wheel, false);
+  for (const s of [-1, 1]) {
+    base.put(0xa75340, 0, s * 5, -10.6, 0.87, 0.89, 24.1, [s * 0.434, 0, 0]);
+    base.put(0xa4afa6, 0, s * 10, -21.5, 3.4, 3.1, 2.2);
+  }
+  base.finish();
+  const rotating = batch(hub, false);
+  rotating.put(0xe0d8c4, 0, 0, 0, 18, 18, 18, Math.PI / 2, rim);
+  rotating.put(
+    0xb14a32,
+    0,
+    0,
+    0,
+    2.45,
+    1.8,
+    2.45,
+    [0, 0, Math.PI / 2],
+    cylinder,
+  );
+  for (let i = 0; i < 22; i++) {
+    const a = (i * Math.PI) / 11;
+    rotating.put(
+      0xb9c3be,
+      0,
+      9 * Math.cos(a),
+      9 * Math.sin(a),
+      0.095,
+      18,
+      0.095,
+      [a, 0, 0],
+    );
+    rotating.put(
+      [0xd95b49, 0x307f88, 0xe8aa3c][i % 3],
+      0,
+      18 * Math.cos(a),
+      18 * Math.sin(a),
+      2.45,
+      2.37,
+      2.37,
+      0,
+      ball,
+    );
+    rotating.put(
+      0xffe8a7,
+      -1.19,
+      18 * Math.cos(a),
+      18 * Math.sin(a),
+      0.13,
+      0.55,
+      0.55,
+      0,
+      ball,
+      glow,
+    );
+  }
+  rotating.finish();
+  return (index, clock) => {
+    const id = routeDistrict(index);
+    for (let i = 0; i < districts.length; i++) districts[i].visible = id === i;
+    hub.rotation.x = clock * 0.045;
+  };
+}
+
+// A wooded cut rises around each portal. Cross-sections are sampled along
+// the track rather than a world axis, leaving both carriageways unobstructed.
+function buildPortalHills(corridor) {
+  const slopes = [];
+  const period = trackFrame(5000).x;
+  const material = new THREE.MeshStandardMaterial({
+    roughness: 0.98,
+    vertexColors: true,
+    side: THREE.DoubleSide,
+  });
+  const deep = new THREE.Color(0x395948),
+    fern = new THREE.Color(0x869756);
+  for (const start of [750, 3250])
+    for (const direction of [1, -1]) {
+      const mouth = direction === 1 ? start : start + 1000;
+      const positions = [],
+        colors = [],
+        indices = [];
+      function strip(rows, columns, point) {
+        const offset = positions.length / 3;
+        for (let i = 0; i <= rows; i++)
+          for (let j = 0; j <= columns; j++) {
+            const [s, y, z] = point(i, j);
+            const p = trackFrame(mouth + direction * s, 2.1 + y);
+            positions.push(p.x, p.y, z);
+            const tint =
+              0.45 +
+              0.26 * Math.sin(s * 0.093 + y * 0.24) +
+              0.21 * Math.cos(y * 0.31 - s * 0.16);
+            const c = deep.clone().lerp(fern, tint);
+            colors.push(c.r, c.g, c.b);
+            if (i && j) {
+              const a = offset + (i - 1) * (columns + 1) + j - 1,
+                b = a + columns + 1;
+              if (direction > 0) indices.push(a, b, b + 1, a, b + 1, a + 1);
+              else indices.push(a, b + 1, b, a, a + 1, b + 1);
+            }
+          }
+      }
+      for (const side of [-1, 1]) {
+        strip(48, 14, (i, j) => {
+          const s = i * 9 - 198,
+            v = side > 0 ? j : 14 - j;
+          const ramp = routeFade((s + 180) / 190);
+          const y = side * (17.1 + 46 * (1 - ramp) + v * 6);
+          const z =
+            (29 +
+              9 * Math.sin(s / 29 + side) +
+              6 * Math.cos(s / 13 + y / 21) +
+              2 * Math.sin(s * 0.48 + y * 0.47)) *
+            routeFade(v / 5);
+          return [s, y, -6.55 + z * ramp];
+        });
+      }
+      // The ground starts just behind the concrete headwall, above the crown.
+      strip(28, 14, (i, j) => {
+        const s = 0.8 + i * 8,
+          y = (j - 7) * 2.46;
+        const hill =
+          routeFade(i / 5) *
+          (13 + 4 * Math.cos(s / 15) + 2 * Math.sin(y * 0.42 + s / 27));
+        return [s, y, 11.59 + hill - 18 * routeFade((Math.abs(y) - 13.2) / 4)];
+      });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(positions), 3),
+      );
+      geometry.setAttribute(
+        "color",
+        new THREE.BufferAttribute(new Float32Array(colors), 3),
+      );
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, material);
+      corridor.add(mesh);
+      slopes.push({ mesh, mouth });
+    }
+  return ({ position }, { fogFar, tunnel }) => {
+    for (const { mesh, mouth } of slopes) {
+      const cycle = Math.round((position - mouth) / 5000);
+      mesh.position.x = cycle * period;
+      mesh.visible =
+        tunnel < 1 && Math.abs(position - mouth - cycle * 5000) < fogFar + 205;
+    }
+  };
+}
+
+// One draw per shared shape, not one per actor. All poses are in track space;
+// the same curve and origin shift as the viaduct are applied to the street.
+function buildStreetTraffic(corridor, { cylinder, ball, glow }) {
+  const street = new THREE.Group();
+  street.name = "streetTraffic";
+  corridor.add(street);
+  const paint = new THREE.MeshStandardMaterial({
+    roughness: 0.48,
+    metalness: 0.22,
+  });
+  const shell = new THREE.RoundedBoxGeometry(1, 1, 1, 1, 0.18);
+  const box = new THREE.BoxGeometry();
+  const profile = new THREE.Shape();
+  profile.moveTo(-0.5, 0);
+  profile.lineTo(-0.31, 0.8);
+  profile.lineTo(-0.21, 1);
+  profile.lineTo(0.21, 1);
+  profile.lineTo(0.29, 0.89);
+  profile.lineTo(0.5, 0);
+  const windows = new THREE.ExtrudeGeometry(profile, {
+    depth: 1,
+    bevelEnabled: false,
+  })
+    .rotateX(Math.PI / 2)
+    .translate(0, 0.5, 0);
+  const fleets = new Map(),
+    actors = [];
+  const colors = [
+    0xf4bb36, 0xa9c8d2, 0x28678e, 0xe3e2de, 0x973f38, 0x52606a, 0xd3ccc0,
+  ];
+  const coats = [0x1b8b87, 0x41689d, 0xd39554, 0xe9d0ae, 0xb43a49, 0x33465a];
+
+  function actor(offset, speed, lane, height, length) {
+    const traveler = {
+      offset,
+      speed,
+      lane,
+      height,
+      length,
+      optional: actors.length % 2 === 1,
+      pose: new THREE.Object3D(),
+    };
+    actors.push(traveler);
+    return (shape, color, x, y, z, w, d, h, angle = 0, swing = 0) => {
+      const geometry = shape === glow ? box : shape;
+      if (!fleets.has(shape))
+        fleets.set(shape, {
+          geometry,
+          material: shape === glow ? glow : paint,
+          items: [],
+        });
+      const part = new THREE.Object3D();
+      part.position.set(x, y, z);
+      part.rotation.y = angle;
+      part.scale.set(w, d, h);
+      part.updateMatrix();
+      fleets.get(shape).items.push({
+        traveler,
+        part,
+        color: new THREE.Color(color),
+        swing,
+        z,
+      });
+    };
+  }
+
+  for (const sign of [-1, 1]) {
+    // Equally spaced vehicles use one speed per lane, so traffic never
+    // overtakes through a neighbour. The two directions are independent.
+    for (let i = 0; i < 9; i++) {
+      const add = actor(
+        i * 48 + sign * 8,
+        sign > 0 ? 10.7 : -12.3,
+        10.2 - sign * 1.12,
+        -6.36,
+        432,
+      );
+      const color = colors[(i + sign + 1) % colors.length];
+      const taxi = color === colors[0];
+      add(shell, color, 0, 0, 0.62, 4.3, 1.74, 0.77);
+      add(windows, 0x203941, -0.14, 0, 0.91, 2.85, 1.53, 0.58);
+      add(shell, color, -0.14, 0, 1.5, 1.42, 1.55, 0.095);
+      add(box, 0x252e32, 2.15, 0, 0.52, 0.046, 0.93, 0.21);
+      add(box, 0xe6e4ce, -2.151, 0, 0.52, 0.048, 0.46, 0.14);
+      if (taxi) add(glow, 0xffcf66, -0.16, 0, 1.61, 0.23, 0.58, 0.13);
+      for (const side of [-1, 1]) {
+        add(box, color, -0.24, 0.773 * side, 1.21, 0.094, 0.038, 0.55);
+        add(box, color, 0.91, side * 0.876, 1.01, 0.23, 0.22, 0.1);
+        for (const x of [-1.36, 1.36]) {
+          add(cylinder, 0x161b22, x, side * 0.78, 0.32, 0.64, 0.26, 0.64);
+          add(cylinder, 0x9fa6aa, x, side * 0.914, 0.32, 0.32, 0.016, 0.32);
+        }
+        add(glow, 0xfff4d5, 2.133, side * 0.61, 0.75, 0.073, 0.39, 0.155);
+        add(glow, 0xff4834, -2.133, side * 0.61, 0.75, 0.073, 0.39, 0.155);
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const add = actor(
+        i * 62 + sign * 17,
+        sign > 0 ? 8.4 : -9.1,
+        10.2 - sign * 2.42,
+        -6.36,
+        434,
+      );
+      const color = colors[(i * 3 + 1) % colors.length];
+      const coat = coats[i % coats.length];
+      for (const x of [-0.58, 0.58]) {
+        add(cylinder, 0x242930, x, 0, 0.24, 0.48, 0.15, 0.48);
+        add(cylinder, 0x878a87, x, 0, 0.24, 0.24, 0.16, 0.24);
+      }
+      add(shell, color, -0.28, 0, 0.51, 1, 0.56, 0.41);
+      add(shell, 0x272b2c, -0.29, 0, 0.75, 0.87, 0.49, 0.12);
+      add(box, 0x333f43, 0.15, 0, 0.29, 0.87, 0.45, 0.096);
+      add(shell, color, 0.52, 0, 0.73, 0.21, 0.45, 0.85, -0.18);
+      add(box, 0x272d31, 0.42, 0, 1.08, 0.08, 0.79, 0.065);
+      add(glow, 0xfff3cf, 0.572, 0, 1.01, 0.1, 0.28, 0.15);
+      add(glow, 0xff4c35, -0.811, 0, 0.58, 0.09, 0.32, 0.096);
+      add(shell, coat, -0.065, 0, 1.12, 0.32, 0.42, 0.61, 0.18);
+      add(ball, 0x2f4154, 0, 0, 1.56, 0.34, 0.32, 0.36);
+      add(ball, 0xeee5d3, 0, 0, 1.63, 0.36, 0.33, 0.27);
+      for (const side of [-1, 1]) {
+        add(shell, coat, 0.22, side * 0.24, 1.205, 0.55, 0.13, 0.14, 0.42);
+        add(shell, 0x354358, 0.066, side * 0.23, 0.77, 0.52, 0.17, 0.16, 0.33);
+        add(shell, 0x354358, 0.21, side * 0.23, 0.52, 0.15, 0.15, 0.39, 0.22);
+      }
+    }
+    for (let i = 0; i < 15; i++) {
+      const add = actor(
+        i * 28 + 1.9 * sign + Math.sin(i * 1.7) * 5,
+        sign > 0 ? 1.3 : -1.06,
+        14.05 + sign * 0.32,
+        -6.275,
+        420,
+      );
+      const coat = coats[(i + sign + 1) % coats.length],
+        trousers = i % 3 ? 0x314255 : 0x665854;
+      add(shell, coat, 0, 0, 1.13, 0.31, 0.42, 0.66);
+      add(ball, 0xc18b66, 0.02, 0, 1.592, 0.25, 0.26, 0.32);
+      add(ball, 0x343439, -0.016, 0, 1.682, 0.27, 0.27, 0.19);
+      if (i % 3 === 0) add(shell, 0x95513b, -0.188, 0, 1.16, 0.15, 0.34, 0.43);
+      for (const side of [-1, 1]) {
+        add(shell, trousers, 0, side * 0.112, 0.435, 0.16, 0.16, 0.87, 0, side);
+        add(shell, coat, 0, side * 0.259, 1.098, 0.121, 0.125, 0.58, 0, -side);
+      }
+    }
+  }
+  for (const fleet of fleets.values()) {
+    const { geometry, material, items } = fleet;
+    const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+    // Each actor is culled below; aggregate bounds would be stale as it moves.
+    mesh.frustumCulled = false;
+    street.add(mesh);
+    fleet.mesh = mesh;
+  }
+  const combined = new THREE.Matrix4();
+  return (train, conditions) => {
+    street.visible = conditions.tunnel < 0.96;
+    if (!street.visible) return;
+    const clock = train.clock ?? 0;
+    let membershipChanged = false;
+    for (const a of actors) {
+      const base = a.offset + a.speed * clock;
+      const s =
+        base + Math.round((train.position - base) / a.length) * a.length;
+      const visible =
+        !(train.lowPower && a.optional) &&
+        Math.abs(s - train.position) <= conditions.fogFar &&
+        routeTunnelDepth(s) <= 0.4;
+      if (visible !== a.visible) membershipChanged = true;
+      a.visible = visible;
+      if (!visible) continue;
+      const p = trackFrame(s, a.lane);
+      a.pose.position.set(p.x, p.y, a.height);
+      a.pose.rotation.z = p.yaw + (a.speed < 0 ? Math.PI : 0);
+      a.pose.updateMatrix();
+      a.step = Math.sin(clock * 5.65 + a.offset) * 0.42;
+    }
+    for (const { mesh, items } of fleets.values()) {
+      let count = 0;
+      for (const { traveler, part, swing, z, color } of items) {
+        if (!traveler.visible) continue;
+        if (swing) {
+          const angle = swing * traveler.step;
+          const half = part.scale.z / 2;
+          part.rotation.y = angle;
+          part.position.x = -half * Math.sin(angle);
+          part.position.z = z + half * (1 - Math.cos(angle));
+          part.updateMatrix();
+        }
+        if (membershipChanged) mesh.setColorAt(count, color);
+        mesh.setMatrixAt(
+          count++,
+          combined.multiplyMatrices(traveler.pose.matrix, part.matrix),
+        );
+      }
+      mesh.count = count;
+      if (membershipChanged && count) mesh.instanceColor.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+
+function buildRouteCity(corridor, platform, kit) {
+  const tunnels = buildTunnels(corridor, kit);
+  const hills = buildPortalHills(corridor);
+  const districts = buildDistricts(platform, kit);
+  const street = buildStreetTraffic(corridor, kit);
+  return (train, index, conditions) => {
+    tunnels(train, conditions);
+    hills(train, conditions);
+    districts(index, train.clock ?? 0);
+    street(train, conditions);
+    return (
+      !train.paused &&
+      !train.lowPower &&
+      conditions.tunnel < 0.5 &&
+      (conditions.rain || Math.abs(train.position - index * 500) < 90)
+    );
+  };
 }
 
 </script>
@@ -9070,24 +11326,11 @@ function buildRoute(scene, kit, blocks, uniforms) {
     scene.environment = map;
     // The model uses Z up; the equirectangular loader expects Y up.
     scene.environmentRotation.x = Math.PI / 2;
-    scene.environmentIntensity = 0.64;
   });
   // Use the same view ray for the sky and for distant fog. A solid fog colour
   // leaves pale silhouettes when a tile disappears against the hills.
   const skyAngle = { value: 0 };
-  const sampleSky = `
-    uniform sampler2D routeSky;
-    uniform float skyAngle;
-    vec3 horizon(vec3 ray){
-      vec3 d=normalize(ray);
-      float u=fract(.5-(atan(d.y,d.x)-skyAngle)/6.2831853);
-      float v=.479+asin(clamp(d.z,-1.,1.))/3.14159265;
-      float seam=.5*(1.-smoothstep(.0,.024,min(u,1.-u)));
-      vec3 c=texture2D(routeSky,vec2(u,v)).rgb;
-      if(seam>0.) c=mix(c,texture2D(routeSky,vec2(1.-u,v)).rgb,seam);
-      return c;
-    }
-  `;
+  const sampleSky = routeSkyShader;
   const skyUniforms = { routeSky: { value: sky }, skyAngle };
   const panorama = new THREE.Mesh(
     new THREE.SphereGeometry(360, 32, 24),
@@ -9219,6 +11462,17 @@ function buildRoute(scene, kit, blocks, uniforms) {
   waterMap.wrapT = THREE.RepeatWrapping;
   waterMap.repeat.y = 12;
   const water = new THREE.MeshBasicMaterial({ map: waterMap });
+  const lighting = buildRouteLighting(
+    scene,
+    skyUniforms,
+    sun,
+    fill,
+    grass,
+    leaves,
+    water,
+    ballast,
+  );
+  const nightWindows = new THREE.MeshBasicMaterial();
   const tiles = [];
   for (let i = -5; i < 5; i++) {
     const river = i === -2;
@@ -9227,7 +11481,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
     const tile = new THREE.Group();
     corridor.add(tile);
     tiles.push(tile);
-    const { put: piece, finish } = batch(tile, false);
+    let { put: piece, finish } = batch(tile, false);
     function put(color, x, y, z, w, d, h, angle = 0, ...rest) {
       const p = trackFrame(i * 100 + x, y);
       const [rx, ry, rz] = typeof angle === "number" ? [0, angle, 0] : angle;
@@ -9255,20 +11509,22 @@ function buildRoute(scene, kit, blocks, uniforms) {
       const crossing = river && Math.abs(x) < 35;
       if (!crossing)
         span(downtown ? 0x777b69 : 0x516c3c, x, 0, -7, 230, 1, grass);
-      if (!crossing)
-        for (const side of [-1, 1]) {
-          const y = 2.1 + side * 8.1;
-          if (station && side === -1) {
-            // A pedestrian forecourt keeps the stairs and columns off the road.
-            span(0xa6aca6, x, y, -6.43, 9.4, 0.16, ballast);
-            put(0x868d88, x, y, -6.34, 0.04, 9.4, 0.016);
-            continue;
-          }
-          span(0x495056, x, y, -6.43, 5.75, 0.14, ballast);
-          span(0xc7c6ac, x, y + side * 2.65, -6.32, 0.136, 0.018);
-          span(0xb3b4a7, x, y + side * 2.96, -6.28, 0.19, 0.23);
-          put(0xe0d09c, x, y, -6.32, 2.38, 0.117, 0.014);
+      for (const side of [-1, 1]) {
+        if (crossing && side === -1) continue;
+        const y = 2.1 + side * 8.1;
+        if (station && side === -1) {
+          // A pedestrian forecourt keeps the stairs and columns off the road.
+          span(0xa6aca6, x, y, -6.43, 9.4, 0.16, ballast);
+          put(0x868d88, x, y, -6.34, 0.04, 9.4, 0.016);
+          continue;
         }
+        span(0x495056, x, y, -6.43, 5.75, 0.14, ballast);
+        span(0xc7c6ac, x, y + side * 2.65, -6.32, 0.136, 0.018);
+        span(0xb3b4a7, x, y + side * 2.96, -6.28, 0.19, 0.23);
+        put(0xe0d09c, x, y, -6.32, 2.38, 0.117, 0.014);
+        span(0xa3a9a5, x, y + 3.86 * side, -6.37, 1.72, 0.19);
+        if (crossing) span(0x75898e, x, y, -6.68, 6.15, 0.43);
+      }
       span(0x8e9799, x, 2.1, -0.65, 8.45, 0.95);
       span(0x66787c, x, 2.1, -1.25, 6.05, 0.4);
       // Cable troughs and the segmented maintenance path between the tracks.
@@ -9405,6 +11661,20 @@ function buildRoute(scene, kit, blocks, uniforms) {
         }
       }
     }
+    finish();
+    // Hide expensive outdoor vegetation and facades behind the tunnel walls.
+    const neighborhood = new THREE.Group();
+    tile.add(neighborhood);
+    tile.userData.neighborhood = neighborhood;
+    ({ put: piece, finish } = batch(neighborhood, false));
+    // Cantilevered street lights along the boulevard. The footings sit on the
+    // far curb rather than in the scooter or pedestrian lanes.
+    for (const x of [-34, 0, 34]) {
+      put(0x626d73, x, 13.17, -2.62, 0.122, 0.122, 7.38);
+      put(0x8c9799, x, 12.44, 1.17, 0.12, 1.58, 0.12, [-0.17, 0, 0]);
+      put(0x404d54, x, 11.66, 1.26, 0.49, 1.02, 0.18);
+      put(0xffe4ad, x, 11.66, 1.16, 0.38, 0.83, 0.037, 0, undefined, glow);
+    }
     if (river) {
       // Along the river bank: low flood walls, cycle path lights and a section
       // of red truss road bridge off to one side.
@@ -9503,6 +11773,21 @@ function buildRoute(scene, kit, blocks, uniforms) {
         const tint = [0xe7dccb, 0xdbe6eb, 0xead2c0, 0xf8f7e8][j % 4];
         for (let l = 0; l < levels; l++)
           put(tint, x, y, 12 * l - 0.5, 13, 13, 12, 0, building, facade);
+        for (let floor = 0; floor < levels * 4; floor++)
+          for (let pane = -2; pane <= 2; pane++)
+            if ((floor * 7 + 2 * pane + j * 3 + i + 10) % 9 < 3)
+              put(
+                0xffde99,
+                x + pane * 2.48,
+                y - s * 6.515,
+                -4.68 + floor * 3,
+                1.42,
+                0.03,
+                1.17,
+                0,
+                undefined,
+                nightWindows,
+              );
         const top = levels * 12 - 6.5;
         put(0x7b8587, x, y, top, 13.3, 13.3, 0.38);
         put(0xc5c6bd, x, y, top + 1.1, 6.2, 5.8, 2.2);
@@ -9542,6 +11827,8 @@ function buildRoute(scene, kit, blocks, uniforms) {
   }
 
   const platform = new THREE.Group();
+  scene.userData.platform = platform;
+  platform.name = "stationPlatform";
   corridor.add(platform);
   const deck = batch(platform);
   // Thin structural slab and tile finish, in four spans around a clear stairwell.
@@ -9618,6 +11905,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
     sampleSky,
   );
   const updateSignals = buildRouteSignals(corridor, kit);
+  const updateCity = buildRouteCity(corridor, platform, kit);
   const surfaces = new Set();
   corridor.traverse(({ material }) => {
     if (material?.fog && !material.transparent) surfaces.add(material);
@@ -9646,9 +11934,9 @@ function buildRoute(scene, kit, blocks, uniforms) {
           "#include <fog_fragment>",
           `
         #include <fog_fragment>
-        if(vFogDepth>98.){
+        if(vFogDepth>routeVisibility*.5){
           vec3 farColor=linearToOutputTexel(vec4(horizon(skyRay),1.)).rgb;
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,farColor,smoothstep(98.,188.,vFogDepth));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,farColor,smoothstep(routeVisibility*.5,routeVisibility*.91,vFogDepth));
         }
       `,
         );
@@ -9667,9 +11955,10 @@ function buildRoute(scene, kit, blocks, uniforms) {
     corridor.position.set(-cameraFrame.x, -cameraFrame.y, 0);
     skyAngle.value = scene.environmentRotation.z =
       Math.PI / 2 - cameraFrame.yaw;
-    sun.position
-      .set(-13, 24, 18)
-      .applyAxisAngle(sun.shadow.camera.up, -cameraFrame.yaw);
+    const weather = lighting(train, cameraFrame.yaw);
+    nightWindows.visible = weather.day < 0.76;
+    nightWindows.color.setScalar(0.1 + (1 - weather.day) * 0.78);
+    const cityMoving = updateCity(train, nearest, weather);
     platform.position.set(stop.x, stop.y, 0);
     platform.rotation.z = stop.yaw;
     concourse.visible = Math.abs(x - nearest * 500) < 80;
@@ -9708,8 +11997,11 @@ function buildRoute(scene, kit, blocks, uniforms) {
       const cycle = Math.round(gap / 1000);
       tile.position.x = -cycle * period;
       tile.visible = Math.abs(gap - cycle * 1000) < 300;
+      tile.userData.neighborhood.visible =
+        routeTunnelDepth(x + gap - cycle * 1000) < 0.5 &&
+        Math.abs(gap - cycle * 1000) < weather.fogFar + 95;
     });
-    return trafficMoving;
+    return trafficMoving || cityMoving;
   };
 }
 
@@ -10209,7 +12501,8 @@ function buildTraffic(scene, blocks, uniforms, kit, skyUniforms, sampleSky) {
         `
         if(lens) res=trailing ? vec3(1.,.08,.025) : vec3(1.,.99,.87);
         vec3 farColor=linearToOutputTexel(vec4(horizon(skyRay),1.)).rgb;
-        gl_FragColor=vec4(mix(res,farColor,smoothstep(68.,185.,length(skyRay))),1.);
+        if(!lens) res*=mix(.44,1.,daylight*(1.-bore)+bore*.36);
+        gl_FragColor=vec4(mix(res,farColor,smoothstep(routeVisibility*.34,routeVisibility*.90,length(skyRay))),1.);
       `,
       );
     const mesh = new THREE.Mesh(geometry, material);
@@ -10272,6 +12565,414 @@ function buildTraffic(scene, blocks, uniforms, kit, skyUniforms, sampleSky) {
       map.needsUpdate = true;
     }
     return !driver.paused;
+  };
+}
+
+</script>
+<script>
+// Use the same six door centres as the saloon, in world metres. Only a
+// representative subset of the load is modelled; physics uses the full count.
+function buildTransit(scene, kit) {
+  const platform = scene.userData.platform;
+  const doors = ["A", "B"]
+    .flatMap((car) => saloonDoors.map((d) => (d - carOffset) * carSign(car)))
+    .sort((a, b) => a - b);
+  const barriers = new THREE.Group();
+  platform.add(barriers);
+  const rack = kit.batch(barriers, false);
+  const glass = new THREE.MeshStandardMaterial({
+    transparent: true,
+    opacity: 0.34,
+    roughness: 0.14,
+    metalness: 0.2,
+    depthWrite: false,
+  });
+  const panels = [];
+  for (const x of doors) {
+    for (const s of [-1, 1]) {
+      rack.put(0x36555c, x + s * 1.56, -1.81, 2.19, 0.12, 0.13, 1.32);
+      rack.put(0xb6ccd0, x + s * 1.19, -1.82, 1.89, 0.68, 0.12, 0.71);
+      rack.put(0x16706e, x + s * 1.19, -1.82, 2.22, 0.68, 0.13, 0.11);
+      rack.put(0xffd565, x + s * 1.19, -1.82, 2.28, 0.68, 0.13, 0.022);
+    }
+  }
+  rack.finish();
+  // Each sliding leaf set is a single transform, not a mesh per fitting.
+  for (const s of [-1, 1]) {
+    const panel = new THREE.Group();
+    const set = kit.batch(panel, false);
+    for (const x of doors) {
+      const a = x + s * 0.406;
+      set.put(
+        0x79c3c6,
+        a,
+        -1.73,
+        2.22,
+        0.805,
+        0.037,
+        1.24,
+        0,
+        undefined,
+        glass,
+      );
+      for (const z of [1.65, 2.79])
+        set.put(0x82989b, a, -1.73, z, 0.81, 0.06, 0.107);
+      set.put(0x0c8789, a, -1.73, 2.55, 0.81, 0.055, 0.065);
+      set.put(0x374349, x + s * 0.03, -1.73, 2.21, 0.054, 0.06, 1.24);
+      set.put(
+        0xffc447,
+        x + s * 0.106,
+        -1.73,
+        2.57,
+        0.105,
+        0.065,
+        0.11,
+        0,
+        undefined,
+        kit.glow,
+      );
+    }
+    set.finish();
+    barriers.add(panel);
+    panels.push([s, panel]);
+  }
+
+  // A single instanced draw for walkers. Local +Y is forward. Swing paired
+  // legs about the hips and counter-swing the arms as they cross the sill.
+  const people = new THREE.InstancedMesh(
+    kit.ball,
+    new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+    24 * 27,
+  );
+  people.frustumCulled = false;
+  scene.add(people);
+  const bone = new THREE.Object3D(),
+    tint = new THREE.Color();
+  const coats = [
+    0x176f73, 0xc97145, 0x294361, 0x917790, 0x9b3548, 0x798845, 0x4985af,
+    0xe7c488,
+  ];
+  const skins = [0xbc8768, 0xeab18a, 0xe6bb9f, 0x915e44];
+  let cursor = 0;
+  function walker(id, x, y, facing, step, clock) {
+    const skin = skins[id % 4],
+      pants = id % 3 ? 0x2d3442 : 0x665c50,
+      coat = coats[id % coats.length],
+      hair = id % 3 ? 0x242329 : 0x433323;
+    const height = 0.95 + ((id * 13) % 7) * 0.016;
+    const angle = step * Math.sin(clock * 9 + id) * 0.48;
+    const bounce = Math.abs(angle) * 0.06;
+    const lean = 0.018 * Math.sin(clock * 1.75 + id);
+    function part(color, dx, dy, z, w, d, h, rot = 0) {
+      bone.position.set(x + dx, y + facing * dy, 1.54 + z * height);
+      bone.scale.set(w, d, h * height);
+      bone.rotation.x = facing * rot;
+      bone.updateMatrix();
+      people.setMatrixAt(cursor, bone.matrix);
+      people.setColorAt(cursor++, tint.setHex(color));
+    }
+    part(pants, 0, 0, 0.85 + bounce, 0.36, 0.275, 0.32);
+    part(coat, 0, lean, 1.15 + bounce, 0.41, 0.297, 0.69, -lean);
+    part(skin, 0, lean, 1.46 + bounce, 0.125, 0.138, 0.18);
+    part(skin, 0, lean + 0.013, 1.59 + bounce, 0.215, 0.226, 0.277);
+    part(skin, 0, lean + 0.122, 1.564 + bounce, 0.034, 0.034, 0.041);
+    part(0x834938, 0, lean + 0.114, 1.534 + bounce, 0.044, 0.008, 0.008);
+    part(hair, 0, lean - 0.024, 1.658 + bounce, 0.242, 0.249, 0.205);
+    part(
+      hair,
+      0,
+      lean - 0.083,
+      1.565 + bounce,
+      0.209,
+      0.106,
+      id % 3 ? 0.133 : 0.36,
+    );
+    if (id % 3 === 1)
+      part(0x394952, 0, lean - 0.157, 1.16 + bounce, 0.31, 0.162, 0.425, 0.13);
+    for (const s of [-1, 1]) {
+      part(
+        0x261d1a,
+        s * 0.041,
+        lean + 0.117,
+        1.598 + bounce,
+        0.015,
+        0.012,
+        0.016,
+      );
+      part(hair, s * 0.041, lean + 0.113, 1.621 + bounce, 0.037, 0.01, 0.009);
+      part(skin, s * 0.105, lean + 0.006, 1.574 + bounce, 0.04, 0.042, 0.063);
+      const a = angle * s,
+        arm = a * 0.75 + s * 0.065;
+      part(
+        pants,
+        s * 0.094,
+        Math.sin(a) * 0.21,
+        0.65 + bounce,
+        0.165,
+        0.192,
+        0.505,
+        a,
+      );
+      part(
+        pants,
+        s * 0.099,
+        Math.sin(a) * 0.59,
+        0.286 + bounce,
+        0.14,
+        0.159,
+        0.487,
+        a,
+      );
+      part(
+        0x202634,
+        s * 0.099,
+        Math.sin(a) * 0.76 + 0.04,
+        0.065 + bounce,
+        0.157,
+        0.278,
+        0.122,
+        a * 0.33,
+      );
+      part(
+        coat,
+        s * 0.216,
+        lean - Math.sin(arm) * 0.16,
+        1.172 + bounce,
+        0.127,
+        0.156,
+        0.406,
+        -arm,
+      );
+      part(
+        skin,
+        s * 0.22,
+        lean - Math.sin(arm) * 0.445,
+        0.898 + bounce,
+        0.093,
+        0.102,
+        0.282,
+        -arm,
+      );
+    }
+  }
+  function crowd(t, location, view, delta) {
+    people.visible = location !== "concourse" && !(t.end && view !== "outside");
+    if (!people.visible) return;
+    cursor = 0;
+    const time = reducedMotion.matches ? 0 : t.clock;
+    const p = t.exchangeProgress;
+    const exchanging = !!t.service && t.service.phase !== "open";
+    const alight = exchanging ? Math.min(1, 2 * p) : 0;
+    const board =
+      exchanging && !t.service?.entry?.terminal ? Math.max(0, p * 2 - 1) : 0;
+    for (let i = 0; i < doors.length; i++) {
+      const x = doors[i];
+      // People keep their appearance between stops. Alternate sides so the
+      // last boarder's position is also the next alighting position.
+      const id = i + t.served * 4 + 140000;
+      const lane = t.served % 2 ? 1 : -1;
+      const departed = t.result && !t.result.missed && !t.leg && !t.service;
+      const motion = reducedMotion.matches ? 0 : 1;
+      const showCar = view !== "outside" && t.passengers > 0;
+      if (showCar && !t.lowPower)
+        walker(i + 11, x + (i % 2 ? 0.65 : -0.65), 0.55, -1, 0, time);
+      if (showCar || alight > 0)
+        walker(
+          id,
+          x + lane * (0.29 + alight * 0.22),
+          -0.53 - alight * 2.91,
+          departed ? 1 : -1,
+          alight > 0 && alight < 1 ? motion : 0,
+          time,
+        );
+      if (departed) walker(id - 4, x - lane * 0.51, -3.44, -1, 0, time);
+      if (Math.abs(delta) < 75 && !t.finished && !departed) {
+        const align = t.station.arrived ? 0 : delta;
+        walker(
+          id + 4,
+          x + align - lane * (0.64 - 0.35 * board),
+          -2.97 + board * 2.45,
+          1,
+          board > 0 && board < 1 ? motion : 0,
+          time,
+        );
+        if (!t.lowPower) walker(id + 12, x + align + 1.21, -3.68, 1, 0, time);
+      }
+    }
+    people.count = cursor;
+    people.instanceMatrix.needsUpdate = true;
+    if (people.instanceColor) people.instanceColor.needsUpdate = true;
+  }
+
+  // Shared platform / concourse furniture. The lift doors conceal the level
+  // change; the escalator follows the existing open stairwell, not the slab.
+  const house = kit.batch(platform, false),
+    lifts = [],
+    flaps = [],
+    treads = [];
+  for (const floor of [-2.24, 1.53]) {
+    house.put(0x48656b, -12.5, -3.47, floor + 1.29, 1.94, 1.57, 2.58);
+    house.put(0x233f42, -12.5, -4.27, floor + 1.14, 1.54, 0.05, 2.28);
+    house.put(
+      0xc2ec80,
+      -12.5,
+      -4.29,
+      floor + 2.4,
+      0.39,
+      0.035,
+      0.07,
+      0,
+      undefined,
+      kit.glow,
+    );
+    const plate = kit.display(
+      platform,
+      -12.5,
+      -4.3,
+      floor + 2.39,
+      1.7,
+      0.28,
+      0,
+      256,
+    );
+    plate.mesh.rotation.z = 0;
+    plate.ctx.fillStyle = "#14323c";
+    plate.ctx.fillRect(0, 0, 256, 64);
+    plate.ctx.fillStyle = "#e5fbcb";
+    plate.ctx.font = "bold 24px sans-serif";
+    plate.ctx.textAlign = "center";
+    plate.ctx.fillText(
+      floor > 0 ? "↓ 電梯   LIFT   2F" : "↑ 電梯   LIFT   1F",
+      128,
+      30,
+    );
+    for (const sign of [-1, 1]) {
+      const leaf = kit.single(
+        platform,
+        0xaababd,
+        -12.5 + sign * 0.35,
+        -4.32,
+        floor + 1.1,
+        0.684,
+        0.067,
+        2.19,
+      );
+      lifts.push([sign, leaf]);
+    }
+  }
+  for (const sign of [-1, 1]) {
+    const flap = kit.single(
+      platform,
+      0x138389,
+      -5.2,
+      -5.55 + sign * 0.3,
+      -1.57,
+      0.072,
+      0.565,
+      0.62,
+    );
+    flaps.push([sign, flap]);
+  }
+  const escalator = new THREE.Group();
+  platform.add(escalator);
+  for (const y of [-6.01, -4.98]) {
+    house.put(
+      0x5e888b,
+      -17.5,
+      y,
+      0.234,
+      7.98,
+      0.075,
+      0.89,
+      Math.atan2(3.77, 7),
+    );
+    house.put(
+      0x182e32,
+      -17.5,
+      y,
+      0.733,
+      7.98,
+      0.093,
+      0.09,
+      Math.atan2(3.77, 7),
+    );
+  }
+  house.finish();
+  for (let i = 0; i < 22; i++) {
+    const tread = new THREE.Group();
+    const step = kit.batch(tread, false);
+    step.put(0x4a565d, 0, 0, 0, 0.319, 0.954, 0.175);
+    step.put(0xffc345, 0.13, 0, 0.091, 0.038, 0.96, 0.014);
+    step.finish();
+    treads.push(tread);
+    escalator.add(tread);
+  }
+  return (t, camera, location, view, trip) => {
+    const delta = Math.round(t.position / 500) * 500 - t.position;
+    barriers.position.x = t.station.arrived ? -delta : 0;
+    const slide = clamp((t.doorProgress - 0.13) / 0.87, 0, 1);
+    for (const [s, panel] of panels)
+      panel.position.x = s * 0.805 * slide * slide * (3 - 2 * slide);
+    crowd(t, location, view, delta);
+    const id = trip?.id,
+      down = trip?.from === "platform",
+      lift = id === "elevator",
+      gate = id === "tapCard";
+    const u = trip
+      ? clamp(
+          (t.clock - trip.start) /
+            (reducedMotion.matches ? 0.65 : gate ? 2 : lift ? 3.5 : 5),
+          0,
+          1,
+        )
+      : 0;
+    const open = clamp(Math.min(u, 1 - u) * 5, 0, 1);
+    for (const [sign, flap] of flaps)
+      flap.position.y = -5.55 + sign * (0.3 + (gate ? 0.53 * open : 0));
+    for (const [sign, leaf] of lifts)
+      leaf.position.x =
+        -12.5 +
+        sign * (0.35 + (lift ? 0.58 * Math.abs(Math.sin(u * 2 * Math.PI)) : 0));
+    escalator.visible = t.onPlatform;
+    if (t.onPlatform)
+      treads.forEach((tread, i) => {
+        const s = (i + (((down ? u : 1 - u) * 22) % 1)) / 22;
+        tread.position.set(-20.84 + 7 * s, -5.5, 1.49 - 3.77 * s);
+      });
+    if (!trip) return null;
+    const smooth = u * u * (3 - 2 * u);
+    const p = down ? smooth : 1 - smooth;
+    if (gate) {
+      const sign = trip.sign;
+      const x = -5.2 + sign * (smooth * 3.9 - 1.95);
+      camera.position.set(x + delta, -5.55, -0.69);
+      camera.lookAt(vec(x + sign * 2 + delta, -5.55, -1.35));
+      if (u === 1)
+        return { place: "concourse", pose: [x, -5.55, sign > 0 ? Math.PI : 0] };
+    } else if (lift) {
+      const z = p < 0.5 ? 3.1 : -0.64;
+      const y = -5.87 + 1.27 * Math.sin(Math.PI * u);
+      camera.position.set(-12.5 + delta, y, z);
+      camera.lookAt(vec(-12.5 + delta, -4.13, z - 0.15));
+      if (u === 1)
+        return {
+          place: down ? "concourse" : "platform",
+          pose: [-12.5, -5.87, Math.PI],
+        };
+    } else {
+      const x = -21.45 + 7.95 * p;
+      const z = 3.1 - 3.74 * clamp((x + 21) / 7, 0, 1);
+      camera.position.set(x + delta, -5.5, z);
+      camera.lookAt(
+        vec(x + delta + (down ? 2 : -2), -5.5, z + (down ? -1.42 : 0.26)),
+      );
+      if (u === 1)
+        return {
+          place: down ? "concourse" : "platform",
+          pose: [x, -5.5, down ? Math.PI : 0],
+        };
+    }
+    return null;
   };
 }
 
@@ -10456,8 +13157,8 @@ function rideFixtures(blocks) {
   return { geometry, posts };
 }
 
-// Printed panels are reused as instanced quads. One live texture per platform
-// side serves all six displays, regardless of the orientation of the coach.
+// Instanced quads share a single route map and LED texture on each bank,
+// regardless of the orientation of the coach.
 function cabinPanel(width, height, resolution, paint) {
   const canvas = document.createElement("canvas");
   canvas.width = resolution;
@@ -10490,32 +13191,59 @@ function cabinPanel(width, height, resolution, paint) {
   };
 }
 
-function routeStrip(side) {
-  return cabinPanel(1.426, 0.176, 1536, (ctx, w, h) => {
-    const names = routeStops.slice();
-    if (side < 0) names.reverse();
-    const pad = 74,
-      y = h / 2;
-    ctx.fillStyle = "#f4f4e9";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#137862";
-    ctx.fillRect(pad, y - 7, w - pad * 2, 14);
-    ctx.font = "bold 32px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    names.forEach((name, i) => {
-      const x = pad + (i * (w - pad * 2)) / (names.length - 1);
-      ctx.fillStyle = "#123737";
-      ctx.fillText(name, x, y + (i % 2 ? 52 : -52), 136);
+function drawCabinRoute(bank, station, direction, wraps) {
+  const { ctx, map } = bank.strip;
+  const { width: w, height: h } = ctx.canvas;
+  const pad = 77,
+    y = h / 2,
+    step = (w - 2 * pad) / (routeStops.length - 1);
+  // The two displays face each other: the lettering stays upright but the
+  // track runs right-to-left on one side and left-to-right on the other.
+  const sign = bank.side * direction;
+  const point = (i) => (bank.side > 0 ? pad + i * step : w - pad - i * step);
+  const focus = point(
+    wraps ? (direction > 0 ? 0 : routeStops.length - 1) : station.index,
+  );
+  const accent = station.arrived ? "#097351" : "#c94417";
+  ctx.fillStyle = "#f4f4e9";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#b5c4bb";
+  ctx.fillRect(pad, y - 8, w - pad * 2, 16);
+  ctx.fillStyle = "#137862";
+  ctx.fillRect(focus, y - 8, sign > 0 ? w - pad - focus : pad - focus, 16);
+  ctx.font = "bold 34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  routeStops.forEach((name, i) => {
+    const x = point(i);
+    const labelY = y + (i % 2 ? 54 : -54);
+    const selected = i === station.index,
+      passed = !wraps && (i - station.index) * direction < 0;
+    if (i !== routeStops.length - 1) {
+      const mid = (x + point(i + 1)) / 2;
+      ctx.fillStyle = "#f3f9ee";
       ctx.beginPath();
-      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.moveTo(mid + sign * 9, y);
+      ctx.lineTo(mid - sign * 6, y - 6);
+      ctx.lineTo(mid - sign * 6, y + 6);
       ctx.fill();
-      ctx.fillStyle = "#faf8ec";
-      ctx.beginPath();
-      ctx.arc(x, y, 8, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    }
+    if (selected) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(x - 69, labelY - 22, 138, 44);
+    }
+    ctx.fillStyle = selected ? "#ffffff" : passed ? "#788984" : "#123737";
+    ctx.fillText(name, x, labelY, 130);
+    ctx.fillStyle = selected ? accent : passed ? "#98aba4" : "#123737";
+    ctx.beginPath();
+    ctx.arc(x, y, selected ? 24 : 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = selected ? "#fff39f" : "#faf8ec";
+    ctx.beginPath();
+    ctx.arc(x, y, selected ? 13 : 8, 0, Math.PI * 2);
+    ctx.fill();
   });
+  map.needsUpdate = true;
 }
 
 // A plug door first moves clear of the weather seals, then slides along the
@@ -10589,7 +13317,7 @@ function passengerDoors(scene, kit, glass) {
     const bank = {
       side,
       leaves: [],
-      strip: routeStrip(side),
+      strip: cabinPanel(1.426, 0.176, 1536),
       led: cabinPanel(1.38, 0.116, 1024),
       indicator: new THREE.MeshBasicMaterial(),
       lastLabel: "",
@@ -10653,7 +13381,18 @@ function passengerDoors(scene, kit, glass) {
   function update(train) {
     const side = train.doorSide ?? train.controls.door;
     const station = train.station;
+    const wraps = train.scenario === "free" && station.index === train.terminal;
+    const routeKey = [
+      station.index,
+      station.arrived,
+      train.direction,
+      wraps,
+    ].join();
     for (const bank of banks) {
+      if (bank.lastRoute !== routeKey) {
+        drawCabinRoute(bank, station, train.direction, wraps);
+        bank.lastRoute = routeKey;
+      }
       const active =
         side === "both" || side === (bank.side < 0 ? "left" : "right");
       const t = active ? clamp(train.doorProgress ?? 1, 0, 1) : 0;
@@ -10664,35 +13403,46 @@ function passengerDoors(scene, kit, glass) {
         group.position.x = direction * 0.823 * slide * slide * (3 - 2 * slide);
       }
       const moving = t > 0 && t < 1;
-      const state = moving
-        ? train.controls.door === "closed"
-          ? "關門中"
-          : "開門中"
-        : t === 1
-          ? "本側開門"
-          : "";
-      const info =
-        state || (station.arrived ? "已到站" : station.remaining + " m");
-      const label =
-        (station.arrived ? "本站" : "下一站") +
-        "   " +
-        station.name +
-        "    " +
-        info;
+      const jammed = train.fault?.id === "door" && active;
+      const terminal =
+        train.scenario !== "free" && station.index === train.terminal;
+      const title = station.arrived
+        ? terminal
+          ? "終點站"
+          : "本站"
+        : station.remaining <= 80
+          ? "即將抵達"
+          : "下一站";
+      let info = bank.side < 0 ? "本側開門" : "對側開門";
+      if (jammed) info = "車門檢查中";
+      else if (moving)
+        info = train.controls.door === "closed" ? "關門中・請勿靠近" : "開門中";
+      else if (t === 1) info = "本側開門・小心間隙";
+      else if (!station.arrived && station.remaining > 80)
+        info = Math.ceil(station.remaining / 10) * 10 + " m   " + info;
+      else if (station.arrived && !train.service && train.doorsLocked)
+        info = train.finished ? "行程結束" : "車門已鎖";
+      const label = title + station.name + info;
       if (label === bank.lastLabel) continue;
       bank.lastLabel = label;
       bank.indicator.color.set(
-        moving ? 0xff732d : t === 1 ? 0x66f89c : 0x846341,
+        jammed ? 0xff3018 : moving ? 0xff732d : t === 1 ? 0x66f89c : 0x846341,
       );
       const { ctx, map } = bank.led,
         { width: w, height: h } = ctx.canvas;
       ctx.fillStyle = "#061918";
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = moving ? "#ff9561" : "#ffcd61";
+      ctx.fillStyle = station.arrived ? "#61e094" : "#ffcd61";
       ctx.font = "bold 50px monospace";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, 32, h / 2, w - 120);
-      ctx.fillStyle = station.arrived ? "#61e094" : "#ffcd61";
+      ctx.fillText(title, 28, h / 2, 200);
+      ctx.font = "bold 64px monospace";
+      ctx.fillText(station.name, 262, h / 2, 255);
+      ctx.fillStyle = moving || jammed ? "#ff8961" : "#ffcf68";
+      ctx.font = "bold 48px monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(info, w - 71, h / 2, 410);
+      ctx.textAlign = "left";
       ctx.beginPath();
       ctx.arc(w - 41, h / 2, 10, 0, 2 * Math.PI);
       ctx.fill();
@@ -11276,6 +14026,101 @@ function cabGroup(parent, x = 0, y = 0, z = 0, tilt = 0) {
   return g;
 }
 
+// A single instanced layer on the inclined glass. The wiper clears beads in
+// spindle coordinates, so its swept area stays registered from every seat.
+function windscreenRain(plane, windshield) {
+  const count = 1750;
+  const uniforms = {
+    seconds: { value: 0 },
+    flow: { value: 0 },
+    light: { value: 1 },
+    phase: { value: -1 },
+    refill: { value: 0 },
+  };
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+    vertexShader: `
+      uniform float seconds, flow, phase, refill;
+      varying vec2 bead;
+      varying float opacity;
+      void main(){
+        // Stable, independent droplet seeds; no CPU geometry uploads.
+        vec4 seed=fract(sin((float(gl_InstanceID)+1.)*vec4(10.1,21.7,12.7,5.9))*4375.25);
+        float cycle=seconds*(.18+.7*seed.z)+seed.w*7.;
+        float age=fract(cycle);
+        vec2 p=(fract(seed.xy+floor(cycle)*vec2(.618,.414))-.5)*vec2(2.1,1.04);
+        float run=smoothstep(.72,.98,seed.z)*age*age;
+        p.y-=run*(.16+.07*flow);
+        p.x+=.004*run*sin(13.*age);
+        opacity=smoothstep(0.,.08,age)*(1.-smoothstep(.83,1.,age));
+        vec2 rel=p-vec2(.602,-.47);
+        float radius=length(rel);
+        float angle=atan(-rel.x,rel.y);
+        if(phase>=0. && radius<.827 && radius>.03 && angle>-.03 && angle<1.35){
+          // Most recent crossing on either the forward or the return stroke.
+          float crossing=acos(clamp(1.-(angle+.03)/.655,-1.,1.));
+          if(phase>=crossing){
+            float since=min(mod(phase-crossing,6.2831853),mod(phase+crossing,6.2831853));
+            opacity*=smoothstep(.48,4.8,since+refill);
+          }
+        }
+        bead=vec2(position.x*2.,(position.y+.5)*(2.+run*15.)-1.);
+        vec2 pos=p+bead*(.0018+.0051*seed.w*seed.w);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,0.,1.);
+      }`,
+    fragmentShader: `
+      uniform float light;
+      varying vec2 bead;
+      varying float opacity;
+      void main(){
+        float d=length(bead);
+        float edge=smoothstep(.38,.82,d);
+        float glare=1.-smoothstep(.04,.46,length(bead-vec2(-.32,.43)));
+        float trace=(1.-smoothstep(.02,.36,abs(bead.x)))*smoothstep(.5,1.,bead.y)
+          *(1.-smoothstep(1.,13.,bead.y));
+        float alpha=(.13+.34*edge+.43*glare)*(1.-smoothstep(.74,1.,d))+.19*trace;
+        vec3 rgb=mix(vec3(.025,.07,.095),vec3(.79,.93,1.)*light,
+          clamp(.45-.85*bead.y+glare,0.,1.));
+        gl_FragColor=vec4(rgb,alpha*opacity);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1),
+    material,
+    count,
+  );
+  mesh.name = "Windscreen rain";
+  mesh.rotation.copy(windshield.rotation);
+  mesh.position.x = 0.003;
+  mesh.renderOrder = 2;
+  mesh.frustumCulled = false;
+  plane.add(mesh);
+  let lastSweep = -Infinity;
+  return (train, phase) => {
+    mesh.visible =
+      train.weather === "rain" && routeTunnelDepth(train.position) <= 0.5;
+    if (!mesh.visible) return;
+    mesh.count = train.lowPower ? 600 : count;
+    const hour = train.hour ?? 12;
+    uniforms.light.value = clamp(
+      0.48 + 0.68 * Math.sin(((hour - 6) * Math.PI) / 12),
+      0.25,
+      1,
+    );
+    uniforms.seconds.value = train.clock;
+    uniforms.flow.value = train.speed / 22;
+    if (lastSweep > train.clock) lastSweep = -Infinity;
+    if (phase != null) {
+      lastSweep = train.clock;
+      uniforms.phase.value = phase;
+    }
+    uniforms.refill.value = Math.min(5, (train.clock - lastSweep) * 4.35);
+  };
+}
+
 function buildWindscreen(shell, kit, glass, car) {
   const plane = cabGroup(shell, -8.84, 0, 3.116, 0.244);
   const { put, finish } = kit.batch(shell);
@@ -11328,6 +14173,7 @@ function buildWindscreen(shell, kit, glass, car) {
   const windshield = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.04), glass);
   windshield.rotation.set(Math.PI / 2, 0, Math.PI / 2, "ZXY");
   plane.add(windshield);
+  const rain = windscreenRain(plane, windshield);
   // Very light condensation at the seals. Keep the line of sight clear and
   // use a separate transparent surface so the demister affects only this cab.
   const mist = kit.display(plane, 0.002, 0, 0, 2.1, 1.04, 0, 512);
@@ -11385,9 +14231,9 @@ function buildWindscreen(shell, kit, glass, car) {
     const sweep = powered && controls.wiper;
     if (sweep) started ??= train.clock;
     else started = undefined;
-    pivot.rotation.x = sweep
-      ? 0.655 * (1 - Math.cos((train.clock - started) * 4.35))
-      : 0;
+    const phase = sweep ? (train.clock - started) * 4.35 : null;
+    pivot.rotation.x = sweep ? 0.655 * (1 - Math.cos(phase)) : 0;
+    rain(train, phase);
     mist.mesh.visible = !(powered && controls.demister);
   };
   const number = kit.display(plane, 0.754, 0, 0, 0.304, 0.162, 0, 384);
@@ -12237,11 +15083,14 @@ function buildDesk(shell, kit, car) {
     const lit = [
       open && (side === "both" || side === "left"),
       open && (side === "both" || side === "right"),
-      controls.alarm || train.notch === -4,
-      open || train.speed * 3.6 > train.speedLimit || !controls.power,
+      controls.alarm || train.notch === -4 || train.fault || train.atpActive,
+      open ||
+        train.speed * 3.6 > train.speedLimit ||
+        !controls.power ||
+        train.tractionLock,
       !train.tractionLock && train.ready && train.notch !== -4,
       controls.power,
-      controls.reset,
+      controls.reset || train.fault,
       controls.confirm,
       controls.horn,
     ];
@@ -12316,6 +15165,9 @@ function buildDesk(shell, kit, car) {
       train.speed * 3.6 > train.speedLimit,
       train.doorProgress > 0,
       train.doorSide,
+      train.fault?.id,
+      train.atpActive,
+      train.tractionLock,
       ...Object.values(controls),
     ].join();
     if (controlState !== lastControls) {
@@ -12349,14 +15201,20 @@ function paintInstruments(screens, gauge, train, on, car) {
     overspeed = train.speed * 3.6 > limit,
     braking = speed > target + 2;
   const open = controls.door !== "closed" || train.doorProgress > 0;
+  const warning = train.fault?.title ?? (train.atpActive ? "ATP 超速制動" : "");
+  const service = train.service?.phase;
+  const exchange = Math.round(train.exchangeProgress * 100);
+  const platform = train.platformSide === "left" ? "左側" : "右側";
   const doorState =
-    controls.door === "closed"
-      ? open
-        ? "關門中"
-        : "門已鎖"
-      : { left: "左門開", right: "右門開", both: "車門開" }[
-          cabDoorSide(car, controls.door)
-        ];
+    train.fault?.id === "door"
+      ? "門鎖異常"
+      : controls.door === "closed"
+        ? open
+          ? "關門中"
+          : "門已鎖"
+        : { left: "左門開", right: "右門開", both: "車門開" }[
+            cabDoorSide(car, controls.door)
+          ];
   // A one-metre change on the PIS should not reupload the two other LCD
   // textures or the pressure gauge. Match precision to each readout.
   const keys = [
@@ -12366,11 +15224,22 @@ function paintInstruments(screens, gauge, train, on, car) {
       controls.alarm,
       doorState,
       train.mode,
+      warning,
       Math.round(train.effort * 100),
       Math.round(train.pressure * 100),
     ],
-    [speed, limit, target, overspeed],
-    [station.name, station.arrived, station.remaining, braking],
+    [speed, limit, target, overspeed, train.atp, train.atpActive],
+    [
+      station.name,
+      station.arrived,
+      station.remaining,
+      braking,
+      service,
+      exchange,
+      platform,
+      train.finished,
+      train.fault?.id,
+    ],
   ];
   screens.forEach((screen, i) => {
     const key = on ? keys[i].join() : "off";
@@ -12383,11 +15252,22 @@ function paintInstruments(screens, gauge, train, on, car) {
     ctx.fillStyle = "#0b1316";
     ctx.fillRect(0, 0, 512, 360);
     if (on) {
-      ctx.fillStyle = "#14353e";
+      ctx.fillStyle =
+        (i === 0 && warning) || (i === 1 && train.atpActive)
+          ? "#91321e"
+          : "#14353e";
       ctx.fillRect(0, 0, 512, 48);
       ctx.fillStyle = "#bce9e7";
       ctx.font = "bold 29px sans-serif";
-      ctx.fillText(["TCMS   /   " + car, "ATP", "PIS    /    路線"][i], 19, 34);
+      ctx.fillText(
+        [
+          "TCMS   /   " + car,
+          train.atp ? "ATP   開啟" : "ATP   關閉",
+          "PIS    /    路線",
+        ][i],
+        19,
+        34,
+      );
       ctx.textAlign = "right";
       ctx.fillStyle = i === 1 && overspeed ? "#ff967e" : "#e5f1dd";
       ctx.fillText(
@@ -12401,19 +15281,34 @@ function paintInstruments(screens, gauge, train, on, car) {
       );
       ctx.textAlign = "left";
       if (i === 0) {
-        ctx.font = "bold 68px sans-serif";
+        ctx.font = warning ? "bold 53px sans-serif" : "bold 68px sans-serif";
         ctx.fillStyle =
-          controls.alarm || train.notch === -4
+          warning || controls.alarm || train.notch === -4
             ? "#ff7860"
             : train.notch < 0
               ? "#ffbd76"
               : "#e3f5e4";
         ctx.fillText(
-          !controls.power ? "備用供電" : controls.alarm ? "警報" : train.mode,
+          warning ||
+            (!controls.power
+              ? "備用供電"
+              : controls.alarm
+                ? "警報"
+                : train.mode),
           21,
-          130,
+          warning ? 108 : 130,
           460,
         );
+        if (warning) {
+          ctx.fillStyle = "#ffdf99";
+          ctx.font = "bold 30px sans-serif";
+          ctx.fillText(
+            train.fault?.action ?? "降至限速以下，自動解除",
+            22,
+            152,
+            465,
+          );
+        }
         for (const [j, label, level] of [
           [0, "牽引", train.effort],
           [1, "制動", train.pressure],
@@ -12440,7 +15335,7 @@ function paintInstruments(screens, gauge, train, on, car) {
         ctx.fillStyle = controls.power ? "#8ddfbe" : "#ffb977";
         ctx.fillText(controls.power ? "主電源" : "備用電源", 22, 336);
         ctx.fillStyle = open ? "#ffbb60" : "#8ddfbe";
-        ctx.fillText(doorState, 333, 336);
+        ctx.fillText(doorState, 333, 336, 158);
       } else if (i === 1) {
         ctx.save();
         ctx.translate(256, 263);
@@ -12480,11 +15375,20 @@ function paintInstruments(screens, gauge, train, on, car) {
         ctx.fill();
         ctx.restore();
         ctx.font = "bold 124px monospace";
-        ctx.fillStyle = overspeed ? "#ff7255" : braking ? "#ffbe7a" : "#eef4e5";
+        ctx.fillStyle =
+          overspeed || train.atpActive
+            ? "#ff7255"
+            : braking
+              ? "#ffbe7a"
+              : "#eef4e5";
         ctx.fillText(speed, 0, -3);
         ctx.font = "bold 32px sans-serif";
         ctx.fillStyle = braking ? "#ffbe7a" : "#75e2ed";
-        ctx.fillText("目標  " + target + "  km/h", 0, 68);
+        ctx.fillText(
+          train.atpActive ? "ATP   自動制動中" : "目標  " + target + "  km/h",
+          0,
+          68,
+        );
         ctx.restore();
       } else {
         ctx.fillStyle = "#eff2e6";
@@ -12492,19 +15396,33 @@ function paintInstruments(screens, gauge, train, on, car) {
         ctx.fillText(station.name, 23, 158, 462);
         ctx.fillStyle = "#243941";
         ctx.fillRect(26, 196, 454, 13);
-        ctx.fillStyle = braking ? "#ffbd76" : "#85dbb5";
+        ctx.fillStyle =
+          braking || service === "locking" ? "#ffbd76" : "#85dbb5";
         ctx.fillRect(
           26,
           196,
           454 *
-            (station.arrived ? 1 : clamp(1 - station.remaining / 500, 0, 1)),
+            (service === "exchange"
+              ? train.exchangeProgress
+              : station.arrived
+                ? 1
+                : clamp(1 - station.remaining / 500, 0, 1)),
           13,
         );
+        const instruction = {
+          open: platform + "開門",
+          exchange: "上下車 " + exchange + "%",
+          close: "請關門",
+          locking: train.fault?.id === "door" ? "檢查門鎖" : "車門鎖閉中",
+        }[service];
         ctx.font = "bold 67px monospace";
         ctx.fillText(
-          station.arrived ? "已到站" : station.remaining + " m",
+          station.arrived
+            ? (instruction ?? (train.finished ? "行程結束" : "已到站"))
+            : station.remaining + " m",
           23,
           306,
+          460,
         );
         if (braking && !station.arrived) {
           ctx.font = "bold 43px sans-serif";
@@ -12546,6 +15464,705 @@ function paintInstruments(screens, gauge, train, on, car) {
   ctx.fillRect(-3, -95, 6, 116);
   ctx.restore();
   gauge.map.needsUpdate = true;
+}
+
+</script>
+<script>
+// Settings are deliberately separate from the live simulation. Opening this
+// dialog never starts a new run, and changing the weather cannot reset a score.
+function journeyControls({
+  software,
+  start,
+  leave,
+  active,
+  pause,
+  resume,
+  lever,
+  action,
+  arm,
+  transfer,
+  request,
+  look,
+  qualityChanged,
+}) {
+  const menu = $("journeys"),
+    ride = $("ride");
+  const games = [...menu.querySelectorAll("[data-game]")];
+  const last = routeStops.length - 1;
+  const settings = [
+    "departure",
+    "direction",
+    "startTime",
+    "weather",
+    "dayCycle",
+    "protect",
+    "voice",
+    "tutorial",
+    "showFps",
+    "performance",
+    "effects",
+  ];
+  let mode = "free",
+    savedCount = 0,
+    lastCall = "",
+    lastFault,
+    coach,
+    lastHour,
+    previousClock = 0;
+  let lastFrame = 0,
+    frames = 0,
+    powerSave = false,
+    pendingInstall;
+  let padButtons = [],
+    padConnected = false,
+    captionTimer;
+  const key = "railLab.v5.";
+  function read(field, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key + field)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  function write(field, value) {
+    try {
+      localStorage.setItem(key + field, JSON.stringify(value));
+    } catch {
+      $("appNote").textContent = "無法寫入本機儲存空間，成績僅保留於本次使用。";
+    }
+  }
+  const text = (id, value) => {
+    if ($(id).textContent !== value) $(id).textContent = value;
+  };
+  const button = (id, on) => $(id).setAttribute("aria-pressed", String(on));
+  const prefs = read("settings", {});
+  const history = read("history", []);
+  const records = Array.isArray(history)
+    ? history
+        .filter(
+          (r) =>
+            r &&
+            typeof r.score === "number" &&
+            typeof r.error === "number" &&
+            typeof r.delay === "number" &&
+            typeof r.overspeedSeconds === "number",
+        )
+        .slice(-200)
+    : [];
+  const savedValue = (id) =>
+    $(id).type === "checkbox" ? $(id).checked : $(id).value;
+  const save = () =>
+    write(
+      "settings",
+      Object.fromEntries([
+        ...settings.map((id) => [id, savedValue(id)]),
+        ["mode", mode],
+      ]),
+    );
+  routeStops.forEach((name, i) =>
+    $("departure").add(new Option(name, String(i))),
+  );
+  for (const id of settings) {
+    const el = $(id);
+    if (prefs[id] != null) {
+      if (el.type === "checkbox") el.checked = !!prefs[id];
+      else if (
+        el.tagName !== "SELECT" ||
+        [...el.options].some((o) => o.value === prefs[id])
+      )
+        el.value = prefs[id];
+    }
+    el.addEventListener("change", () => {
+      if (id === "direction" || id === "departure") configure(mode, id);
+      if (id === "voice" && !el.checked) quiet();
+      if (id === "tutorial" && ride.open) coach = el.checked;
+      save();
+    });
+  }
+  function configure(id, source = "") {
+    mode = id;
+    games.forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.game === id)),
+    );
+    const service = id === "service",
+      guest = id === "passenger";
+    $("tripOptions").hidden = id === "maintenance";
+    $("departure").disabled = service;
+    $("protect").disabled = guest;
+    $("tutorial").disabled = guest;
+    let origin = +$("departure").value;
+    let reverse = $("direction").value === "A";
+    if (service) $("departure").value = reverse ? last : 0;
+    else if (id !== "free" && origin === (reverse ? 0 : last)) {
+      if (source === "direction") $("departure").value = reverse ? last : 0;
+      else $("direction").value = reverse ? "B" : "A";
+    }
+    origin = +$("departure").value;
+    reverse = $("direction").value === "A";
+    const end = reverse ? 0 : last;
+    const n = id === "free" ? last + 1 : Math.abs(origin - end);
+    text(
+      "itinerary",
+      stopName(origin) +
+        "  →  " +
+        (id === "free"
+          ? stopName(origin + (reverse ? -1 : 1)) + "  ·  循環"
+          : stopName(end) + "  ·  " + n + " 站") +
+        "  /  " +
+        (n * 0.5).toFixed(1) +
+        " km" +
+        (guest ? "　自動開門，下車後等候您返回" : ""),
+    );
+    text(
+      "startTrip",
+      id === "maintenance"
+        ? "前往維修教學 →"
+        : ride.open
+          ? "重新發車 →"
+          : "開始行程 →",
+    );
+  }
+  games.forEach((b) => (b.onclick = () => configure(b.dataset.game)));
+  configure(
+    games.some((b) => b.dataset.game === prefs.mode) ? prefs.mode : "free",
+  );
+  function options() {
+    const [h, m] = ($("startTime").value || "16:30").split(":").map(Number);
+    return {
+      mode,
+      station: +$("departure").value,
+      end: $("direction").value,
+      weather: $("weather").value,
+      atp: mode === "passenger" || $("protect").checked,
+      hour: h + m / 60,
+      cycle: $("dayCycle").checked,
+      tutorial: $("tutorial").checked,
+    };
+  }
+  function offset(m) {
+    return Math.abs(m) < 0.005
+      ? "對標"
+      : (m > 0 ? "停過 " : "停早 ") + Math.abs(m).toFixed(2) + " m";
+  }
+  function delay(s) {
+    return Math.abs(s) < 0.5
+      ? "準點"
+      : (s > 0 ? "晚 " : "早 ") + Math.abs(s).toFixed(1) + " s";
+  }
+  function timetable(t) {
+    // The timetable always uses operating seconds. Accelerated sunlight
+    // only affects the scenery, never the score or published running time.
+    $("schedule").hidden = !t || t.scenario === "free";
+    if ($("schedule").hidden) return;
+    const body = $("timeRows");
+    body.replaceChildren();
+    const departure = t.firstDeparture ?? t.clock;
+    const time = (seconds) =>
+      new Date(Math.round(t.startHour * 3600 + seconds - departure) * 1000)
+        .toISOString()
+        .slice(11, 19);
+    const stopCount = Math.abs(t.terminal - t.origin);
+    for (let n = 0; n <= stopCount; n++) {
+      const index = t.origin + n * t.direction;
+      const arrival =
+        departure + n * (t.runSeconds + t.dwellSeconds) - t.dwellSeconds;
+      const entry =
+        t.history[n - 1] ??
+        (t.service?.entry?.index === index ? t.service.entry : null);
+      const row = body.insertRow();
+      if (entry?.missed) row.className = "failed";
+      for (const value of [
+        stopName(index),
+        n ? time(arrival) : "起點",
+        n === stopCount ? "終點" : time(arrival + t.dwellSeconds),
+        entry?.missed ? "通過" : entry ? time(entry.arrival) : "—",
+        entry?.boarding != null
+          ? entry.alighting + " / " + entry.boarding
+          : "—",
+      ])
+        row.insertCell().textContent = value;
+    }
+  }
+  function table() {
+    const local = $("recordScope").value === "all";
+    const rows = local ? records : active()?.history || [];
+    timetable(local ? null : active());
+    const count = rows.length;
+    const avg = rows.reduce((sum, r) => sum + r.score, 0) / count;
+    const punctual = rows.filter((r) => !r.missed && r.onTime).length / count;
+    const perfect = rows.filter((r) => !r.missed && r.precision).length;
+    text(
+      "summary",
+      count
+        ? count +
+            " 站　平均 " +
+            avg.toFixed(1) +
+            " 分　準點率 " +
+            Math.round(punctual * 100) +
+            "%　精準 " +
+            perfect +
+            " 站"
+        : "還沒有停站紀錄",
+    );
+    $("clearHistory").hidden = !local || records.length === 0;
+    const body = $("scoreRows");
+    body.replaceChildren();
+    for (const r of [...rows].reverse()) {
+      const tr = body.insertRow();
+      for (const value of [
+        r.name + (r.auto ? " · ATO" : ""),
+        r.score,
+        r.missed ? "通過未停" : offset(r.error),
+        r.overspeedSeconds.toFixed(1) + " s",
+        delay(r.delay),
+      ])
+        tr.insertCell().textContent = value;
+      if (r.missed || !r.score) tr.className = "failed";
+      const detail = document.createElement("small");
+      detail.textContent = [r.modeLabel, r.date].filter(Boolean).join(" · ");
+      tr.cells[0].append(detail);
+    }
+  }
+  function record(t) {
+    if (savedCount === t.history.length) return;
+    for (const entry of t.history.slice(savedCount)) {
+      records.push({
+        ...entry,
+        date: new Date().toLocaleDateString("zh-TW"),
+        modeLabel: games
+          .find((b) => b.dataset.game === t.scenario)
+          ?.querySelector("b").textContent,
+      });
+    }
+    savedCount = t.history.length;
+    records.splice(0, Math.max(0, records.length - 200));
+    write("history", records);
+  }
+  function pane(scores) {
+    button("setupTab", !scores);
+    button("recordsTab", scores);
+    $("recordsPane").hidden = !scores;
+    $("setupPane").hidden = scores;
+    $("startTrip").hidden = scores;
+    $("resumeTrip").hidden = !ride.open && !scores;
+    text("resumeTrip", ride.open ? "繼續行程" : "回組立台");
+    if (scores) table();
+    menu.scrollTop = 0;
+  }
+  function show(scores = false) {
+    if (ride.open) {
+      pause();
+      record(active());
+    }
+    $("street").hidden = !ride.open;
+    $("recordScope").value = ride.open ? "run" : "all";
+    $("recordScope").options[0].disabled = !ride.open;
+    configure(mode);
+    detectPad();
+    pane(scores);
+    menu.showModal();
+  }
+  function applyQuality(t) {
+    const setting = $("performance").value;
+    t.lowPower =
+      setting === "low" ||
+      (setting === "auto" &&
+        (software ||
+          powerSave ||
+          navigator.deviceMemory <= 4 ||
+          navigator.hardwareConcurrency <= 4));
+    qualityChanged(t.lowPower);
+  }
+  function close() {
+    menu.close();
+    if (ride.open) {
+      const t = active();
+      t.weather = $("weather").value;
+      t.cycle = $("dayCycle").checked;
+      t.atp = t.scenario === "passenger" || $("protect").checked;
+      if (!$("tutorial").checked) coach = false;
+      applyQuality(t);
+      resume();
+    }
+  }
+  $("gameMenu").disabled = false;
+  $("gameMenu").onclick = $("journeyMenu").onclick = () => show();
+  $("setupTab").onclick = () => pane(false);
+  $("recordsTab").onclick = () => pane(true);
+  $("results").onclick = () => show(true);
+  $("recordScope").onchange = table;
+  $("clearHistory").onclick = () => {
+    if (!confirm("清除這台裝置上的所有歷史成績？本次行程不受影響。")) return;
+    records.length = 0;
+    write("history", records);
+    table();
+  };
+  $("closeJourneys").onclick = $("resumeTrip").onclick = close;
+  menu.oncancel = (e) => {
+    e.preventDefault();
+    close();
+  };
+  $("startTrip").onclick = () => {
+    if (
+      ride.open &&
+      !active().finished &&
+      (active().leg || active().service) &&
+      !confirm("結束目前行程？未完成的停站不會計分。")
+    )
+      return;
+    save();
+    menu.close();
+    if (mode === "maintenance") {
+      if (ride.open) leave(true);
+      $("maintenance").click();
+      $("maintenance").scrollIntoView({ block: "nearest" });
+    } else start(options());
+  };
+  $("fullscreen").hidden = !document.fullscreenEnabled;
+  $("fullscreen").onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      text("appNote", "這個瀏覽器目前無法切換全螢幕。");
+    }
+  };
+  document.addEventListener("fullscreenchange", () =>
+    text("fullscreen", document.fullscreenElement ? "退出全螢幕" : "全螢幕"),
+  );
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    pendingInstall = e;
+    $("install").hidden = false;
+  });
+  $("install").onclick = async () => {
+    if (!pendingInstall) return;
+    await pendingInstall.prompt();
+    pendingInstall = null;
+    $("install").hidden = true;
+  };
+  if (location.protocol === "https:")
+    text(
+      "appNote",
+      "安裝：使用瀏覽器選單或分享 → 加入主畫面。廣播依裝置語音提供。",
+    );
+  // Announce once per approach and actual arrival. Captions also work on
+  // devices without a speech engine or with a missing local voice.
+  function quiet() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    clearTimeout(captionTimer);
+    $("caption").hidden = true;
+  }
+  function callStop(t) {
+    const station = t.station;
+    const arrival = !!t.service && station.arrived;
+    if (
+      !arrival &&
+      !(t.leg && t.nextStopDistance > 0 && t.nextStopDistance < 175)
+    )
+      return;
+    const event = [station.index, t.history.length, arrival].join();
+    if (lastCall === event) return;
+    lastCall = event;
+    quiet();
+    const side = t.platformSide === "left";
+    const name = station.name;
+    const zh = arrival
+      ? "抵達 " + name + "，" + (side ? "左" : "右") + "側開門"
+      : "下一站，" + name;
+    const en = arrival
+      ? "Arriving at " +
+        name +
+        ". Doors on the " +
+        (side ? "left" : "right") +
+        "."
+      : "Next stop, " + name;
+    text("caption", zh + " · " + en);
+    $("caption").hidden = false;
+    captionTimer = setTimeout(() => ($("caption").hidden = true), 5400);
+    if (
+      !$("voice").checked ||
+      !window.speechSynthesis ||
+      !window.SpeechSynthesisUtterance
+    )
+      return;
+    for (const [lang, line] of [
+      ["zh-TW", zh],
+      ["en-US", en],
+    ]) {
+      const voice = new SpeechSynthesisUtterance(
+        line.replace(name, name.replace("/", " · ").split("").join(" ")),
+      );
+      voice.lang = lang;
+      voice.volume = t.controls.volume / 10;
+      const local = window.speechSynthesis
+        .getVoices()
+        .find((v) => v.localService && v.lang === lang);
+      if (local) voice.voice = local;
+      window.speechSynthesis.speak(voice);
+    }
+  }
+  function expand(value) {
+    $("toggleLever").setAttribute("aria-expanded", String(value));
+    $("touchPanel").hidden = !value;
+    text("toggleLever", value ? "收起" : "主控桿");
+  }
+  $("toggleLever").onclick = () => expand($("touchPanel").hidden);
+  $("touchLever").oninput = (e) => lever(+e.target.value);
+  $("emergency").onclick = () => lever(-4);
+  $("coast").onclick = () => lever(0);
+  $("arm").onclick = arm;
+  $("skipCoach").onclick = () => {
+    coach = false;
+    $("coaching").hidden = true;
+  };
+  for (const [id, command] of Object.entries({
+    doorAction: "door",
+    ato: "mode",
+    wipe: "wiper",
+    repair: "reset",
+  }))
+    $(id).onclick = () => action(command);
+  for (const id of ["elevator", "escalator", "tapCard"])
+    $(id).onclick = () => transfer(id);
+  function begin(t, o) {
+    quiet();
+    savedCount = frames = lastFrame = previousClock = 0;
+    padButtons = [];
+    lastCall = "";
+    lastFault = null;
+    coach = !!o?.tutorial && t.scenario !== "passenger";
+    t.startHour = t.hour = lastHour = o?.hour ?? options().hour;
+    t.cycle = o?.cycle ?? $("dayCycle").checked;
+    expand(false);
+    applyQuality(t);
+    detectPad();
+  }
+  function progress(t) {
+    if (t.fault) return t.fault.action;
+    if (t.atpActive) return "ATP 已介入，待速度降至限制內再牽引";
+    if (!t.cab.unlocked) return "1 / 6　轉動左側鑰匙，或展開前窗主控桿";
+    if (!t.ready) return "2 / 6　向上掀開綠色蓋板，解鎖主控桿";
+    if (t.service) {
+      if (t.service.phase === "open")
+        return "5 / 6　按 O 或「開門」讓乘客上下車";
+      return "6 / 6　待乘降完成，按 O 關門並確認鎖閉";
+    }
+    if (t.leg) return "4 / 6　紅圈為限速，照 B3 預測減速，在 0 m 停車";
+    if (t.controls.mode === "auto")
+      return "3 / 6　自動行車已就緒，推至任一 P 段發車";
+    return "3 / 6　推到 P1 發車；先按 M 可讓 ATO 自動停車";
+  }
+
+  function refresh(t, view, place, busy) {
+    record(t);
+    const remote = !!t.end && (view === "front" || view === "outside");
+    $("controller").hidden = !remote || t.paused;
+    $("stationTools").hidden = !t.onPlatform || busy || t.paused;
+    $("tapCard").hidden = place !== "concourse";
+    const guest = t.scenario === "passenger";
+    const phase = t.service?.phase;
+    if (t.served) coach = false;
+    $("coaching").hidden = !t.end || !coach || t.paused || !!t.fault;
+    if (!$("coaching").hidden) text("stepHelp", progress(t));
+    if (t.end) {
+      $("arm").hidden = t.ready;
+      text("arm", t.cab.unlocked ? "掀蓋" : "轉鑰匙");
+      for (const id of ["handleTrack", "coast", "ato", "wipe"])
+        $(id).hidden = !t.ready;
+      $("emergency").disabled = !t.ready;
+      $("touchLever").disabled = t.notch === -4 || t.atpActive;
+      $("touchLever").value = Math.max(-3, t.notch);
+      $("touchLever").setAttribute("aria-valuetext", t.mode);
+      button("ato", t.controls.mode === "auto");
+      button("wipe", t.controls.wiper);
+      const diff = t.brakingDistance - t.nextStopDistance;
+      $("stopPrediction").hidden = !t.leg;
+      if (t.leg) {
+        text(
+          "stopPrediction",
+          "B3 煞距 " + t.brakingDistance.toFixed(1) + " m · " + offset(diff),
+        );
+        $("stopPrediction").classList.toggle("overshoot", diff > 0.5);
+      }
+      const d = t.scheduleDelta;
+      const due =
+        t.scheduledArrival == null
+          ? "待發車"
+          : phase || t.finished
+            ? delay(d)
+            : d <= 0
+              ? "距表定 " + Math.ceil(-d) + " s"
+              : "誤點 " + Math.ceil(d) + " s";
+      text(
+        "telemetry",
+        (t.atpActive ? "ATP 制動" : t.atp ? "ATP" : "手控") +
+          " · " +
+          t.grade.toFixed(1) +
+          "‰ · " +
+          t.passengers +
+          " 人 · " +
+          due,
+      );
+    }
+    const door = t.controls.door !== "closed";
+    const lock = phase === "locking",
+      exchange = phase === "exchange";
+    const canDoor =
+      t.end && t.station.arrived && !t.moving && !t.finished && !t.paused;
+    $("doorAction").hidden = !canDoor;
+    $("doorAction").disabled = exchange || (!t.fault && lock);
+    text("doorAction", door ? "關門" : "開門");
+    $("results").hidden = !t.finished;
+    $("repair").hidden = !t.fault || !t.end;
+    const status = t.fault
+      ? t.fault.title + " · " + t.fault.action
+      : t.finished
+        ? t.result?.missed
+          ? t.moving
+            ? "越過終點 · 緊急制動中"
+            : "終點未停 · 行程結束"
+          : "抵達終點 · " + t.served + " 站完成"
+        : exchange
+          ? t.doorProgress < 1
+            ? "開門中"
+            : "上下客 " +
+              Math.ceil((1 - t.exchangeProgress) * t.exchangeSeconds) +
+              " s"
+          : phase === "close"
+            ? t.onPlatform
+              ? "列車等候中，請回車廂"
+              : "乘降完成 · 請關門"
+            : lock
+              ? "確認鎖閉中"
+              : phase === "open"
+                ? offset(t.service.entry.error) +
+                  " · " +
+                  (t.platformSide === "left" ? "左" : "右") +
+                  "側"
+                : t.doorsLocked
+                  ? "車門鎖閉"
+                  : door
+                    ? "車門開啟"
+                    : "關門中";
+    $("serviceLine").hidden =
+      t.paused ||
+      busy ||
+      !(canDoor || t.finished || t.fault || (guest && phase));
+    $("serviceLine").classList.toggle("incident", !!t.fault);
+    text("dispatch", status);
+    if (!t.paused) callStop(t);
+    const warning = t.fault || t.atpActive;
+    const alarm = warning && lastFault !== warning;
+    lastFault = warning;
+    return alarm;
+  }
+  function frame(t, now) {
+    lastHour =
+      (lastHour + ((t.clock - previousClock) * (t.cycle ? 60 : 1)) / 3600) % 24;
+    t.hour = lastHour;
+    previousClock = t.clock;
+    $("fps").hidden = !$("showFps").checked;
+    if (!lastFrame || t.paused) {
+      frames = 0;
+      lastFrame = now;
+    }
+    if (now - lastFrame >= 1000) {
+      text(
+        "fps",
+        Math.round((1000 * frames) / (now - lastFrame)) +
+          " FPS · " +
+          (t.lowPower ? "省電" : "標準"),
+      );
+      frames = 0;
+      lastFrame = now;
+    }
+    frames++;
+  }
+  function gamepad() {
+    try {
+      return [...(navigator.getGamepads?.() || [])].find(
+        (g) => g?.connected && g.mapping === "standard",
+      );
+    } catch {
+      return null;
+    }
+  }
+  function detectPad() {
+    padConnected = !!gamepad();
+    text(
+      "gamepad",
+      padConnected
+        ? "手把已連接 · A 鑰匙／門，LB／RB 換段，B 急停，Y 自動"
+        : "支援標準手把 · 連接後按任一鍵，操作方式見乘車說明。",
+    );
+  }
+  for (const event of ["gamepadconnected", "gamepaddisconnected"])
+    window.addEventListener(event, () => {
+      detectPad();
+      padButtons = [];
+      request();
+    });
+  function poll(t, dt) {
+    if (!padConnected) return false;
+    const p = gamepad();
+    if (!p) {
+      detectPad();
+      return false;
+    }
+    const down = p.buttons.map((b) => b.pressed);
+    const pressed = down.map((value, i) => value && !padButtons[i]);
+    padButtons = down;
+    if (pressed[9]) t.paused ? resume() : pause();
+    if (t.paused) return true;
+    const axis = (i) => (Math.abs(p.axes[i]) > 0.16 ? p.axes[i] : 0);
+    look(-axis(2) * dt * 2.4, axis(3) * dt * 1.65);
+    if (t.end) {
+      if (pressed[1]) lever(-4);
+      else if (pressed[0]) t.ready ? action("door") : arm();
+      else if (pressed[13]) lever(0);
+      else if (pressed[5]) lever(t.notch === -4 ? 0 : t.notch + 1);
+      else if (pressed[4]) lever(t.notch - 1);
+      else if (pressed[2]) action("horn");
+      else if (pressed[3]) action("mode");
+      else if (pressed[8]) action("reset");
+    }
+    return true;
+  }
+  return {
+    begin,
+    quiet,
+    refresh,
+    frame,
+    poll,
+    record,
+    slow(t) {
+      if ($("performance").value === "auto" && !t.lowPower) {
+        powerSave = true;
+        applyQuality(t);
+      }
+    },
+    continuous(t) {
+      return (
+        !t.paused &&
+        (t.cycle ||
+          t.weather === "rain" ||
+          !!t.service ||
+          (t.scheduledArrival != null && !t.finished) ||
+          $("showFps").checked)
+      );
+    },
+  };
+}
+
+if (/^https?:$/.test(location.protocol)) {
+  for (const link of document.querySelectorAll("link[data-href]"))
+    link.href = link.dataset.href;
+}
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {
+    $("appNote").textContent = "目前無法離線快取，仍可連線使用。";
+  });
 }
 
 </script>
@@ -12712,15 +16329,97 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   };
   const keys = new Set();
   let view = "seat";
-  let exterior, cabinObjects;
+  let exterior, cabinObjects, transit, transfer;
   let location = "salonA";
   let usedLever = false;
   const sound = drivingSound();
   let lastShadow = "";
   let slowFrames = 0;
   let movingScale = 1;
-  function enter(start = "salonA") {
-    train = newJourney();
+  const gl = renderer.getContext();
+  const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    glInfo &&
+    /swiftshader|llvmpipe|software|basic render/i.test(
+      gl.getParameter(glInfo.UNMASKED_RENDERER_WEBGL),
+    );
+  const ops = journeyControls({
+    software,
+    start: (options) =>
+      enter(options.mode === "passenger" ? "salonA" : options.end, options),
+    leave,
+    active: () => train,
+    request,
+    pause() {
+      train.paused = true;
+      suspend();
+      refresh();
+    },
+    resume() {
+      train.paused = false;
+      previous = 0;
+      refresh();
+      request();
+      canvas.focus({ preventScroll: true });
+    },
+    lever(n) {
+      if (!train.ready || train.paused) return;
+      cancelGesture();
+      sound.enable();
+      commandLever(n);
+      request();
+    },
+    action(id) {
+      if (!train.paused) {
+        sound.enable();
+        activateControl(id);
+      }
+    },
+    arm() {
+      if (train.paused || !train.cab) return;
+      sound.enable();
+      if (!train.cab.unlocked) train.turnKey();
+      else train.setCover(true);
+      sound.click(0.7);
+      request();
+    },
+    transfer(id) {
+      if (!train.onPlatform || transfer || train.paused) return;
+      clearInput();
+      transfer = {
+        id,
+        start: train.clock,
+        from: location,
+        sign: foot < -5.2 ? 1 : -1,
+      };
+      sound.enable();
+      sound.signal("door", 0.7);
+      feedback(
+        id === "tapCard"
+          ? "驗票通過"
+          : id === "elevator"
+            ? "電梯運行中"
+            : "搭乘電扶梯",
+      );
+      request();
+    },
+    look(dx, dy) {
+      yaw += dx;
+      pitch = clamp(pitch + dy, -1.4, 1.4);
+    },
+    qualityChanged(low) {
+      movingScale = low ? (software ? 0.55 : 0.72) : 1;
+      renderer.shadowMap.enabled = !low;
+      lastShadow = "";
+      resize();
+    },
+  });
+  function enter(start = "salonA", options) {
+    clearInput();
+    transfer = null;
+    train = newJourney(
+      options || { weather: $("weather").value, atp: $("protect").checked },
+    );
     lastControls = lastAnnouncement = "";
     lastResult = null;
     $("feedback").hidden = true;
@@ -12730,29 +16429,34 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     renderer.shadowMap.autoUpdate = false;
     lastShadow = "";
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    ops.begin(train, options);
     if (!desks) {
       const kit = sceneryKit(request);
       positionTrack = buildRoute(scene, kit, blocks, uniforms);
+      transit = buildTransit(scene, kit);
       const startIndex = scene.children.length;
       desks = buildCabins(scene, kit, blocks, uniforms);
       cabinObjects = scene.children.slice(startIndex);
     }
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     viewport.prepend(canvas);
     canvas.setAttribute(
       "aria-label",
       "車內視角，客室內用 W 和 S 移動。駕駛時直接轉動鑰匙，上掀蓋板並拖動主控桿。",
     );
+    location = "salonA";
     go(start);
     resize();
     canvas.focus();
   }
-  function leave() {
-    if (train.moving) {
+  function leave(force = false) {
+    if (force !== true && train.moving) {
       suspend();
       if (!confirm("列車行駛中，確定結束模擬並回到組立台？")) return;
     }
     sound.silence();
+    ops.record(train);
+    ops.quiet();
     clearTimeout(feedbackTimer);
     dialog.close();
     renderer.shadowMap.enabled = false;
@@ -12810,6 +16514,9 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     request();
   }
   function go(id) {
+    if (transfer) return false;
+    const guest = train.scenario === "passenger";
+    if (guest && (id === "A" || id === "B")) return false;
     if (
       id === "platform" &&
       location !== "concourse" &&
@@ -12819,10 +16526,14 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     )
       return false;
     if (id === "concourse" && location !== "platform") return false;
-    if (train.moving) return false;
+    if (train.moving && !guest) return false;
     clearInput();
-    train.changeEnd(id === "A" || id === "B" ? id : null);
+    if (!train.changeEnd(id === "A" || id === "B" ? id : null)) {
+      feedback("本次行程固定由 " + train.assignedEnd + " 端駕駛");
+      return false;
+    }
     location = id;
+    train.onPlatform = !!stationPositions[id];
     if (stationPositions[id]) {
       [foot, lateral] = stationPositions[id];
     } else {
@@ -12841,9 +16552,12 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     return Math.cos(yaw) >= 0 ? "A" : "B";
   }
   function walk(forward, right = 0) {
+    if (transfer || train.paused) return;
     if (stationPositions[location]) {
       const nextX = foot - forward * Math.cos(yaw) + right * Math.sin(yaw);
       const nextY = lateral + forward * Math.sin(yaw) + right * Math.cos(yaw);
+      if (nextX > -13.66 && nextX < -11.32 && nextY > -4.59 && nextY < -2.55)
+        return;
       if (location === "platform") {
         [foot, lateral] = walkPlatform(foot, lateral, nextX, nextY);
         return;
@@ -12852,8 +16566,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       const y = clamp(nextY, -8.9, -2.85);
       // Keep the walking camera on the landing rather than above the stairwell.
       const blocked =
-        (x > -5.95 && x < -4.45 && (y < -6 || y > -5.1)) ||
-        (x > -0.15 && x < 3.27 && y < -8.14);
+        (x > -5.95 && x < -4.45) || (x > -0.15 && x < 3.27 && y < -8.14);
       if (!blocked && !(x > -21.2 && x < -13.8 && y > -6.32 && y < -3.59)) {
         foot = x;
         lateral = y;
@@ -12937,11 +16650,13 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       doorRight: () => operateDoors("right"),
       mode: () => train.toggleMode(),
       direction: () => {
+        if (train.assignedEnd) return "營運任務不能中途換端";
         if (train.moving) return "列車行駛中，不能切換方向";
         go(train.end === "A" ? "B" : "A");
         return "行駛方向 " + (state.direction === "forward" ? "前進" : "後退");
       },
       reset: () => {
+        if (train.fault) return train.resetFault();
         state.reset = true;
         state.alarm = false;
         state.confirm = false;
@@ -13016,7 +16731,10 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       ")";
     if (grade && grade !== lastResult) {
       lastResult = grade;
-      const accuracy = Math.abs(grade.error).toFixed(1) + " m";
+      const accuracy =
+        (grade.error < 0 ? "停早 " : "停過 ") +
+        Math.abs(grade.error).toFixed(2) +
+        " m";
       feedback(
         grade.name +
           (grade.missed
@@ -13025,8 +16743,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
               (grade.auto ? "自動停靠" : "停車") +
               " " +
               grade.score +
-              " 分　偏差 " +
-              accuracy),
+              " 分　" +
+              accuracy +
+              " · 超速 " +
+              grade.overspeedSeconds.toFixed(1) +
+              " s"),
         5500,
       );
       sound.signal(
@@ -13036,6 +16757,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
   }
   function refresh() {
+    if (ops.refresh(train, view, location, !!transfer))
+      sound.signal("alarm", 1);
     const speed = Math.round(train.speed * 3.6);
     if (train.end) drivingGuide(speed);
     if ($("speed").textContent !== String(speed))
@@ -13070,6 +16793,10 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     const c = train.cab,
       ready = train.ready;
     const state = [
+      !!transfer,
+      train.paused,
+      train.scenario,
+      train.service?.phase,
       train.end,
       train.moving,
       train.mode,
@@ -13093,14 +16820,20 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     ].join();
     if (lastControls === state) return;
     lastControls = state;
-    $("walk").hidden = !!c;
     $("cabView").hidden = !c;
     $("look").hidden = !!c;
-    $("station").disabled = train.moving;
+    const guest = train.scenario === "passenger";
+    $("station").disabled = !!transfer || (train.moving && !guest);
+    for (const option of $("station").options)
+      option.disabled =
+        ["A", "B"].includes(option.value) &&
+        (guest || (!!train.assignedEnd && option.value !== train.assignedEnd));
+    $("desk").hidden = guest && !train.onPlatform;
+    $("walk").hidden = !!c || !!transfer;
     const stationReady = !!train.station.arrived && !train.moving;
     const passenger = !train.end;
     $("stationDoor").hidden =
-      !passenger || !stationReady || !!stationPositions[location];
+      !passenger || guest || !stationReady || !!stationPositions[location];
     $("stationDoor").textContent =
       train.controls.door === "closed" ? "開車門" : "關車門";
     $("exitStation").hidden =
@@ -13116,6 +16849,10 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     let hint;
     if (c) {
       if (train.paused) hint = "已暫停　·　輕點畫面繼續";
+      else if (train.fault)
+        hint = train.fault.title + " · " + train.fault.action;
+      else if (train.service)
+        hint = "停站作業　·　開門 → 上下客 → 關門鎖閉，完成後才能發車";
       else if (view === "outside")
         hint = train.mode + "　·　拖曳環繞列車，輕點回駕駛座";
       else if (view === "front") hint = train.mode + "　·　輕點前窗回駕駛座";
@@ -13156,7 +16893,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
             : "salon" + car;
       $("desk").textContent = stationPositions[location]
         ? "回車廂"
-        : facing() === "A"
+        : (train.assignedEnd || facing()) === "A"
           ? "到車頭駕駛台"
           : "到車尾駕駛台";
       hint =
@@ -13166,6 +16903,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
             ? "穿堂層　·　拖曳環顧，W / S 前後移動"
             : label + "　·　拖曳環顧，長按前進跟隨視角";
     }
+    if (transfer) hint = "站內通行中";
+    if (train.paused) hint = "已暫停　·　輕點畫面繼續";
     if (lastHint !== hint) {
       $("notice").textContent = lastHint = hint;
     }
@@ -13176,10 +16915,17 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
 
   function render(now) {
     frame = 0;
-    if (!dialog.open || document.hidden || $("instructions").open) return;
+    if (
+      !dialog.open ||
+      document.hidden ||
+      $("instructions").open ||
+      $("journeys").open
+    )
+      return;
     const elapsed = previous ? Math.min((now - previous) / 1000, 0.4) : 0;
     const dt = Math.min(elapsed, 0.1);
     previous = now;
+    const gamepad = ops.poll(train, dt);
     yaw +=
       dt *
       1.5 *
@@ -13197,20 +16943,14 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       if (forward || right) walk(forward * stride, right * stride);
     }
     train.tick(elapsed, reducedMotion.matches);
-    // Only lower resolution on devices missing frames, and restore full
-    // detail when paused or stopped. UI remains at native resolution.
-    if (train.moving && !train.paused) {
+    ops.frame(train, now);
+    // Idle traffic and weather can be expensive even before the first run.
+    // Adapt the 3D buffer without scaling controls or instrument text.
+    if (!train.lowPower && !train.paused) {
       if (elapsed > 0.065) slowFrames++;
       else slowFrames = 0;
-      if (slowFrames === 5 && movingScale === 1) {
-        movingScale = 0.7;
-        resize();
-      }
-    } else if (movingScale !== 1) {
-      movingScale = 1;
-      slowFrames = 0;
-      resize();
-    }
+      if (slowFrames === 5) ops.slow(train);
+    } else slowFrames = 0;
     refresh();
     const portrait = clamp(1.2 - camera.aspect, 0, 0.85);
     const pose = {
@@ -13299,6 +17039,12 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         )
         .multiplyScalar(range)
         .add(focus);
+      const deep = Math.max(
+        routeTunnelDepth(train.position - 32),
+        routeTunnelDepth(train.position + 32),
+      );
+      if (deep > 0)
+        camera.position.lerp(vec(-train.direction * 23, 4.9, 4.6), deep);
       camera.lookAt(focus);
     }
     const outside = chasing || location === "platform";
@@ -13306,12 +17052,21 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     exterior?.(train, outside);
     for (const object of cabinObjects) object.visible = !chasing;
     const trafficMoving = positionTrack(train, elapsed);
+    const arrival = transit(train, camera, location, view, transfer);
+    if (arrival) {
+      transfer = null;
+      go(arrival.place);
+      [foot, lateral, yaw] = arrival.pose;
+      sound.signal("door", 0.75);
+      request();
+    }
     sound.update(train);
     desks.update?.(train);
     for (const id of ["A", "B"])
       desks[id].update(train, id === train.end ? drag : null);
     const shadow = [
       train.position,
+      Math.floor(train.hour * 12),
       train.A.turn,
       train.B.turn,
       train.A.angle,
@@ -13331,11 +17086,15 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (
       keys.size ||
       held ||
+      gamepad ||
+      ops.continuous(train) ||
       (!train.paused &&
         (train.moving ||
+          transfer ||
           trafficMoving ||
           (train.controls.power && train.controls.wiper) ||
-          train.doorProgress !== Number(train.controls.door !== "closed") ||
+          (train.fault?.id !== "door" &&
+            train.doorProgress !== Number(train.controls.door !== "closed")) ||
           Math.abs(train.pitch) + Math.abs(train.roll) > 0.0001 ||
           (train.ready &&
             Math.abs(train.pressure - Math.max(0, -train.notch / 4)) > 0.001) ||
@@ -13611,7 +17370,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     request();
   };
   $("desk").onclick = () => {
-    go(stationPositions[location] ? "salonA" : facing());
+    go(stationPositions[location] ? "salonA" : train.assignedEnd || facing());
     canvas.focus();
   };
   $("look").onclick = () => center();
@@ -13637,9 +17396,15 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function suspend() {
     sound.silence();
     if (!dialog.open) return;
+    ops.quiet();
     clearInput();
     request();
-    if (train.moving) {
+    if (
+      train.moving ||
+      train.service ||
+      transfer ||
+      train.scheduledArrival != null
+    ) {
       train.paused = true;
       refresh();
       request();
@@ -13656,7 +17421,12 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     else request();
   });
   dialog.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target.tagName === "SELECT")
+    if (
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      /SELECT|INPUT/.test(e.target.tagName)
+    )
       return;
     const k = e.key.toLowerCase();
     if (train.end && !train.paused) {
@@ -13676,7 +17446,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         return;
       }
       if (!train.ready) return;
-      const action = { h: "horn", o: "door", m: "mode" }[k];
+      const action = { h: "horn", o: "door", m: "mode", r: "reset" }[k];
       const step = { arrowup: 1, arrowdown: -1 }[k];
       if (!action && !step && k !== "n") return;
       e.preventDefault();
@@ -13709,6 +17479,521 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   new ResizeObserver(resize).observe(viewport);
   return { enter };
+}
+
+</script>
+<script>
+// Component-level motion studies. Dimensions are in metres and the car's
+// length, axle and up axes are X, Y, Z. The strokes are illustrative.
+function createMechanism(entries, group, kind) {
+  const parts = new Map(entries.map((entry) => [entry.id, entry]));
+  const actions = [],
+    cleanup = [];
+
+  // Keep each original mesh in the car for picking. A few catalog items
+  // contain both fixed and moving pieces, in railGeometry's source order.
+  function previewGeometry({ mesh, set }) {
+    const source = mesh.geometry;
+    const preview = source.clone();
+    mesh.geometry = preview;
+    cleanup.push(() => {
+      mesh.geometry = source;
+      preview.dispose();
+    });
+    let end = 0;
+    const spans = set.map((block) => {
+      const start = end;
+      end += block.pos.length;
+      return { block, start, end };
+    });
+    return { from: source.attributes, to: preview.attributes, spans };
+  }
+
+  function translate(entry, offset) {
+    const rest = entry.mesh.position.clone();
+    const position = entry.mesh.position;
+    actions.push((t) => offset(position.copy(rest), t));
+    cleanup.push(() => position.copy(rest));
+  }
+
+  if (kind === "doors" && group >= 28 && group <= 33) {
+    // First release the seals outboard, then move each complete leaf along
+    // the guide. Reverse that order on closing. Part 17 is the fixed header.
+    const side = Math.sign(parts.get(1).box.getCenter(vec()).y);
+    const ease = (value) => {
+      const x = clamp(value, 0, 1);
+      return x * x * (3 - 2 * x);
+    };
+    for (const e of entries) {
+      if (e.id > 16) continue;
+      translate(e, (p, t) => {
+        const travel = Math.min(t, 1 - t);
+        p.y += side * 0.135 * ease(travel / 0.09);
+        p.x += (e.id <= 8 ? -1 : 1) * 0.82 * ease((travel - 0.08) / 0.32);
+      });
+    }
+  } else if (kind === "wheels" && (group === 10 || group === 11)) {
+    // The two axles have different centres; the rear bogie is offset again.
+    for (const [shaft, wheels, discs] of [
+      [1, [2, 7], [4, 9]],
+      [13, [14, 18], [16, 20]],
+    ]) {
+      const pivot = parts.get(shaft).box.getCenter(vec());
+      for (const id of [shaft, ...wheels]) {
+        const e = parts.get(id),
+          mesh = e.mesh;
+        const rest = mesh.matrix.clone(),
+          auto = mesh.matrixAutoUpdate;
+        mesh.matrixAutoUpdate = false;
+        if (id !== shaft) {
+          // A temporary witness mark makes even a polished, rotationally
+          // symmetric wheel readable. It follows the actual wheel vertices.
+          const { to } = previewGeometry(e);
+          const positions = to.position.array;
+          for (let i = 0; i < positions.length; i += 3) {
+            const x = positions[i] - pivot.x,
+              z = positions[i + 2] - pivot.z;
+            if (z < -0.29 && Math.abs(x) < 0.028)
+              to.albedo.array.set([255, 198, 40], i);
+          }
+        }
+        actions.push((t) => {
+          const angle = -2 * Math.PI * t;
+          const c = Math.cos(angle),
+            s = Math.sin(angle);
+          // T(pivot) R_y T(-pivot); don't translate the selection or its
+          // bounding box by the distance from the car's origin to the axle.
+          mesh.matrix
+            .makeRotationY(angle)
+            .setPosition(
+              pivot.x * (1 - c) - pivot.z * s,
+              0,
+              pivot.z * (1 - c) + pivot.x * s,
+            );
+          mesh.matrixWorldNeedsUpdate = true;
+        });
+        cleanup.push(() => {
+          mesh.matrix.copy(rest);
+          mesh.matrixAutoUpdate = auto;
+          mesh.matrixWorldNeedsUpdate = true;
+        });
+      }
+      for (const id of discs) {
+        const { from, to, spans } = previewGeometry(parts.get(id));
+        // The graphite caliper shares this draw call but not the rotor.
+        const rotor = spans.filter(({ block }) => block.m !== 16);
+        actions.push((t) => {
+          const angle = -2 * Math.PI * t;
+          const c = Math.cos(angle),
+            s = Math.sin(angle);
+          for (const { start, end } of rotor) {
+            for (let i = start; i < end; i += 3) {
+              const x = from.position.array[i] - pivot.x;
+              const z = from.position.array[i + 2] - pivot.z;
+              to.position.array[i] = pivot.x + c * x + s * z;
+              to.position.array[i + 2] = pivot.z - s * x + c * z;
+              const nx = from.normal.array[i],
+                nz = from.normal.array[i + 2];
+              // Clamp before packing, as the decoded normals are quantized.
+              to.normal.array[i] = clamp(
+                Math.round(c * nx + s * nz),
+                -127,
+                127,
+              );
+              to.normal.array[i + 2] = clamp(
+                Math.round(c * nz - s * nx),
+                -127,
+                127,
+              );
+            }
+          }
+          to.position.needsUpdate = to.normal.needsUpdate = true;
+        });
+      }
+    }
+  } else if (kind === "suspension" && (group === 10 || group === 11)) {
+    // Static wheel contact, sprung frame, then secondary air bellows. The
+    // asymmetric air-spring stroke gives the secondary stage a slight lag.
+    const compression = (t) => Math.sin(Math.PI * t) ** 2;
+    const stroke = (t) => 0.052 * compression(t);
+    for (const id of [23, 24, 25, 26])
+      translate(parts.get(id), (p, t) => (p.z -= stroke(t)));
+
+    for (const id of [3, 8, 15, 19, 5, 10, 17, 21, 6, 11]) {
+      const e = parts.get(id);
+      const axleBox = [3, 8, 15, 19].includes(id);
+      const air = id === 6 || id === 11;
+      const { from, to, spans } = previewGeometry(e);
+      if (air) translate(e, (p, t) => (p.z -= stroke(t)));
+      // The axle boxes contain the rigid bridge above each pair of coils.
+      // The side frame fittings also contain four rubber bellows and a cap.
+      const springs = new THREE.Box3();
+      for (const { block } of spans) {
+        if (!axleBox && block.m === (air ? 2 : 14)) springs.union(block.box);
+      }
+      const moving = spans.filter(({ block }) =>
+        axleBox
+          ? block.box.min.z > 0.7
+          : !air || block.m === 2 || block.box.min.z > 0.89,
+      );
+      actions.push((t) => {
+        const amount = air
+          ? 0.034 * compression(t) * (1 - 0.18 * Math.sin(2 * Math.PI * t))
+          : stroke(t);
+        for (const { block, start, end } of moving) {
+          const elastic = !axleBox && block.m === (air ? 2 : 14);
+          const strain = elastic ? amount / (springs.max.z - springs.min.z) : 0;
+          for (let i = start; i < end; i += 3) {
+            const z = from.position.array[i + 2];
+            to.position.array[i + 2] =
+              z - (elastic ? (z - springs.min.z) * strain : amount);
+            if (elastic) {
+              // Inverse-transpose for a Z compression, up to normalization.
+              to.normal.array[i] = Math.round(
+                from.normal.array[i] * (1 - strain),
+              );
+              to.normal.array[i + 1] = Math.round(
+                from.normal.array[i + 1] * (1 - strain),
+              );
+            }
+          }
+        }
+        to.position.needsUpdate = true;
+        if (!axleBox) to.normal.needsUpdate = true;
+      });
+    }
+  }
+
+  function refresh() {
+    for (const { mesh } of entries) mesh.updateWorldMatrix(true, false);
+  }
+  return {
+    pose(phase) {
+      const t = phase - Math.floor(phase);
+      for (const apply of actions) apply(t);
+      refresh();
+    },
+    reset() {
+      for (const restore of cleanup) restore();
+      cleanup.length = actions.length = 0;
+      refresh();
+    },
+  };
+}
+
+</script>
+<script>
+// Index the same logical component numbers as the viewer, including the
+// recessed air conditioners that were renumbered under roof assembly 37.
+function assemblySearch(catalog, jump) {
+  const fold = (s) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const index = [];
+  for (const car of ["A", "B"]) {
+    for (const [key, unit] of Object.entries(catalog)) {
+      if (unit.merged) continue;
+      const group = +key;
+      function add(id, name) {
+        const code =
+          car + " " + number(group) + (id == null ? "" : "." + number(id));
+        index.push({
+          car,
+          group,
+          id,
+          code,
+          name,
+          parent: unit.name,
+          key: fold(code + name),
+        });
+      }
+      add(null, unit.name);
+      for (const p of unit.parts) add(p.p, p.name);
+    }
+  }
+  const results = document.createElement("div");
+  results.className = "crossResults";
+  let last = "";
+  const normalize = (text) =>
+    fold(text)
+      .replace(/^([ab])車?(\d{1,2})$/, (_, car, g) => car + number(g))
+      .replace(
+        /^([ab]?)車?(\d{1,2})[.-](\d{1,2})$/,
+        (_, car, g, p) => car + number(g) + "." + number(p),
+      );
+  function show(query, local, matches) {
+    const car = $("car").value;
+    const hits = query
+      ? index.filter(
+          (item) =>
+            (car === "both" || car === item.car) &&
+            !local.has(item.code) &&
+            item.key.includes(query),
+        )
+      : [];
+    if (!query) {
+      results.hidden = true;
+      last = "";
+      return 0;
+    }
+    const key = [query, car, matches, local.values().next().value].join("|");
+    if (last !== key) {
+      last = key;
+      results.replaceChildren();
+      const heading = document.createElement("div");
+      heading.className = "crossHeading";
+      heading.textContent = hits.length
+        ? "其他層級 · " + hits.length + " 筆"
+        : "查無零件，試試「軸箱」或「10.03」。";
+      results.append(heading);
+      for (const hit of hits) {
+        const button = document.createElement("button");
+        button.className = "crossHit";
+        const path = document.createElement("small"),
+          title = document.createElement("span");
+        path.textContent =
+          hit.code + " · " + (hit.id == null ? "總成" : hit.parent);
+        title.textContent = hit.name;
+        button.append(path, title);
+        button.onclick = () => jump(hit);
+        results.append(button);
+      }
+      $("list").append(results);
+      $("list").scrollTop = 0;
+    }
+    results.hidden = matches > 0 && !hits.length;
+    return hits.length;
+  }
+  return { normalize, show };
+}
+
+// The signed world-space distance is shared between the shader and picking;
+// neither a discarded triangle nor the transparent skin should block a click.
+function assemblyInspection(entries, camera, draw) {
+  const cutNormal = { value: vec() },
+    cutLimit = { value: 1 };
+  let sign = -1;
+  function configure(material) {
+    material.defines.INSPECT_ASSEMBLY = 1;
+    Object.assign(material.uniforms, {
+      cutNormal,
+      cutLimit,
+      shellAlpha: { value: 1 },
+    });
+    material.forceSinglePass = true;
+  }
+  function apply() {
+    const axis = $("cutAxis").value,
+      fraction = +$("cutPosition").value / 100;
+    const ghost = $("ghostBody").checked,
+      alpha = +$("ghostOpacity").value / 100;
+    $("cutRow").hidden = $("reverseCut").disabled = !axis;
+    $("ghostRow").hidden = !ghost;
+    $("cutPercent").textContent = $("cutPosition").value + "%";
+    $("ghostPercent").textContent = $("ghostOpacity").value + "%";
+    const bounds = new THREE.Box3();
+    for (const entry of entries) {
+      const { mesh, set } = entry,
+        g = set[0].g;
+      if (axis && mesh.visible) {
+        mesh.updateWorldMatrix(true, false);
+        bounds.union(
+          mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld),
+        );
+      }
+      const glass = !!ghost && ((g >= 20 && g <= 33) || g === 37 || g === 39);
+      const mat = mesh.material;
+      if (mat.transparent !== glass) {
+        mat.transparent = glass;
+        mat.depthWrite = !glass;
+        mat.needsUpdate = true;
+      }
+      mat.uniforms.shellAlpha.value = glass ? alpha : 1;
+    }
+    cutNormal.value.set(0, 0, 0);
+    cutLimit.value = 1;
+    if (axis && !bounds.isEmpty()) {
+      cutNormal.value[axis] = sign;
+      cutLimit.value =
+        sign *
+        (bounds.min[axis] + (bounds.max[axis] - bounds.min[axis]) * fraction);
+    }
+    draw();
+  }
+  function snapshot() {
+    return {
+      axis: $("cutAxis").value,
+      sign,
+      position: $("cutPosition").value,
+      ghost: $("ghostBody").checked,
+      alpha: $("ghostOpacity").value,
+    };
+  }
+  function restore(state = {}) {
+    sign = state.sign ?? -1;
+    $("cutAxis").value = state.axis ?? "";
+    $("cutPosition").value = state.position ?? 50;
+    $("ghostBody").checked = state.ghost ?? false;
+    $("ghostOpacity").value = state.alpha ?? 20;
+    apply();
+  }
+  $("cutAxis").onchange = () => {
+    const axis = $("cutAxis").value;
+    sign = vec(0, 0, 1).applyQuaternion(camera.quaternion)[axis] > 0 ? 1 : -1;
+    apply();
+  };
+  $("reverseCut").onclick = () => {
+    sign = -sign;
+    apply();
+  };
+  $("cutPosition").oninput =
+    $("ghostOpacity").oninput =
+    $("ghostBody").onchange =
+      apply;
+  $("clearInspection").onclick = () => restore();
+  function pick(hits) {
+    let ghost;
+    for (const { point, object } of hits) {
+      if (point.dot(cutNormal.value) > cutLimit.value) continue;
+      if (!object.material.transparent) return object.userData.entry;
+      ghost ??= object.userData.entry;
+    }
+    return ghost || null;
+  }
+  return { configure, apply, snapshot, restore, pick };
+}
+
+// Short model-based exercises, not field maintenance procedures. Install
+// reverses the same sequence and starts with only those parts extracted.
+const assemblyLessons = {
+  4: [
+    [5, "位在箱蓋下緣，外形像圓形鎖芯。"],
+    [4, "在蓋板上方扣住箱體的固定件。"],
+    [3, "左右成對，供手握住前蓋。"],
+    [2, "帶有銘牌，遮住箱體正面。"],
+  ],
+  10: [
+    [3, "位於前軸 A 側最外端，包覆軸承。"],
+    [4, "貼近前軸 A 側車輪的圓盤形構件。"],
+    [2, "前軸 A 側直接接觸鋼軌的滾動件。"],
+    [8, "前軸 B 側與 A 側軸箱相對的端部組件。"],
+    [9, "前軸 B 側的圓盤形構件。"],
+    [7, "前軸 B 側承受輪軌接觸力的滾動件。"],
+    [1, "橫跨車寬，串聯前方左右兩個車輪。"],
+  ],
+  21: [
+    [6, "直接接觸玻璃、刮除雨水的柔性件。"],
+    [5, "連接膠條與轉軸的兩支細長構件。"],
+    [7, "支撐雨刷旋轉的底部固定點。"],
+    [4, "沿著玻璃頂邊防止雨水滲入。"],
+    [3, "沿著玻璃底邊形成密封。"],
+    [2, "提供前方視野的大片透明構件。"],
+  ],
+  28: [
+    [8, "左扇門下部的圓形固定件。"],
+    [7, "兩扇門閉合時，位於左扇內緣的軟質密封件。"],
+    [6, "沿左扇頂部橫向延伸的壓條。"],
+    [5, "位在左扇最低處的橫向壓條。"],
+    [2, "左扇讓乘客向外看的透明構件。"],
+    [3, "左扇下方固定綠色飾條的面板。"],
+  ],
+};
+
+function assemblyLesson(group, type, entries, select, fit, draw) {
+  const steps = assemblyLessons[group].map(([id, hint]) => ({
+    entry: entries.find((e) => e.id === id),
+    hint,
+  }));
+  const install = type === "install",
+    quiz = type === "identify";
+  if (install) steps.reverse();
+  if (quiz) {
+    // Ask in a different order than the guided exercise.
+    for (let i = steps.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [steps[i], steps[j]] = [steps[j], steps[i]];
+    }
+  }
+  let step = 0,
+    score = 0,
+    assisted = false;
+  const action = quiz ? "辨識" : install ? "裝回" : "抽出";
+  function position(entry, out) {
+    entry.mesh.position.copy(entry.delta).multiplyScalar(out ? 1 : 0);
+    for (const coating of entry.coatings)
+      coating.mesh.position.copy(entry.mesh.position);
+  }
+  function feedback(text, warning = false) {
+    $("lessonFeedback").textContent = text;
+    $("lessonFeedback").classList.toggle("warn", warning);
+  }
+  function prompt() {
+    const current = steps[step];
+    $("lessonProgress").max = steps.length;
+    $("lessonProgress").value = step;
+    $("stepCount").textContent = step + " / " + steps.length;
+    $("lessonHint").disabled = !current;
+    $("lessonPrompt").textContent = current
+      ? quiz
+        ? "請找出：" + current.hint
+        : "請" + action + "「" + current.entry.name + "」"
+      : "完成練習 · 首次答對 " + score + " / " + steps.length;
+    $("answerLesson").textContent = !current
+      ? "再練一次"
+      : quiz
+        ? "確認答案"
+        : action + "選件";
+  }
+  function start() {
+    step = score = 0;
+    assisted = false;
+    for (const { entry } of steps) position(entry, install);
+    select(null);
+    fit(false, true);
+    prompt();
+    feedback(
+      "在模型或目錄中選件，再按「" + $("answerLesson").textContent + "」。",
+    );
+  }
+  function answer(selected) {
+    const current = steps[step];
+    if (!current) return start();
+    if (!selected) return feedback("請先在模型或下方目錄選取一個零件。", true);
+    if (selected !== current.entry) {
+      assisted = true;
+      feedback(
+        "你選了「" +
+          selected.name +
+          "」。" +
+          (quiz ? "再看一次功能線索。" : current.hint),
+        true,
+      );
+      return;
+    }
+    if (!assisted) score++;
+    if (!quiz) position(selected, !install);
+    step++;
+    assisted = false;
+    prompt();
+    feedback(
+      "正確 · " +
+        selected.name +
+        "。" +
+        (quiz ? current.hint : "已" + action + "。"),
+    );
+    select(null);
+    draw();
+  }
+  function hint() {
+    const current = steps[step];
+    if (!current) return;
+    assisted = true;
+    select(current.entry);
+    current.entry.row.scrollIntoView({ block: "nearest" });
+    feedback(
+      current.entry.code + " · " + (quiz ? current.entry.name : current.hint),
+    );
+  }
+  start();
+  return { answer, hint };
 }
 
 </script>
@@ -13879,6 +18164,12 @@ async function startViewer() {
   const pointers = new Map();
   let drag,
     space = false;
+  const parents = [];
+  const inspection = assemblyInspection(entries, camera, draw);
+  const searchIndex = assemblySearch(catalog, jumpTo);
+  let exercise = null,
+    preview = null,
+    previousView = null;
   const ride = createRide({
     renderer,
     blocks,
@@ -13985,6 +18276,7 @@ async function startViewer() {
         if (!geometries.has(id)) geometries.set(id, railGeometry(set));
         const geometry = geometries.get(id),
           mesh = new THREE.Mesh(geometry, railMaterial(uniforms));
+        inspection.configure(mesh.material);
         cars[car].add(mesh);
         // 兩節車各帶一半；在編組接合面相接，不把它當成每節車的車頭連結器。
         if (!level && both && id === 5)
@@ -14030,9 +18322,11 @@ async function startViewer() {
         panel.coatings.push(coating);
       }
     }
-    $("play").disabled = $("slider").disabled = !entries.some((e) => e.movable);
+    $("play").disabled = $("slider").disabled =
+      !!previousView || !entries.some((e) => e.movable);
+    $("tool").disabled = !!previousView;
     $("quick").value = level ? group : "";
-    $("back").hidden = !level;
+    $("back").hidden = !level && !parents.length;
     document
       .querySelectorAll("[data-mode]")
       .forEach((b) => pressed(b, !level && mode === b.dataset.mode));
@@ -14050,6 +18344,7 @@ async function startViewer() {
     view = 0;
     preset();
     select(null);
+    inspection.apply();
     update();
   }
   function orient() {
@@ -14096,6 +18391,11 @@ async function startViewer() {
       box = new THREE.Box3();
     for (const e of entries) {
       if (!e.mesh.visible || (only && e !== selected)) continue;
+      // A fit or resize while the doors are closed must still leave space for
+      // both leaves to open. Their actual end positions come from the demo.
+      const offsets =
+        preview?.travel?.get(e) ??
+        (extended ? [vec(), e.delta, e.mesh.position] : [e.mesh.position]);
       for (const b of e.set)
         for (let i = 0; i < 8; i++) {
           const p = vec(
@@ -14103,9 +18403,7 @@ async function startViewer() {
               (a, j) => b.box[(i >> j) & 1 ? "max" : "min"][a],
             ),
           ).multiply(e.mesh.scale);
-          for (const offset of extended
-            ? [vec(), e.delta, e.mesh.position]
-            : [e.mesh.position]) {
+          for (const offset of offsets) {
             box.expandByPoint(
               cars[e.car]
                 .localToWorld(p.clone().add(offset))
@@ -14126,6 +18424,12 @@ async function startViewer() {
     requestAnimationFrame((now) => {
       queued = false;
       if ($("ride").open) return;
+      if (preview?.playing) {
+        const dt = preview.time == null ? 0 : Math.min(120, now - preview.time);
+        preview.time = now;
+        pose((preview.phase + dt / preview.period) % 1);
+        draw();
+      }
       if (animation) {
         const { from, to, start } = animation,
           t = clamp((now - start) / 1560, 0, 1);
@@ -14142,7 +18446,7 @@ async function startViewer() {
       guide.visible = false;
       if (selected?.mesh.visible) {
         const p = worldPoint(selected);
-        if (selected.mesh.position.lengthSq() > 1e-9) {
+        if (!preview && selected.mesh.position.lengthSq() > 1e-9) {
           guide.geometry.setFromPoints([
             cars[selected.car].localToWorld(
               selected.center.clone().multiply(selected.mesh.scale),
@@ -14225,7 +18529,7 @@ async function startViewer() {
     draw();
   }
   function list() {
-    const query = $("search").value.trim().toLowerCase();
+    const query = searchIndex.normalize($("search").value);
     let count = 0;
     // Keep the same DOM nodes and keyboard focus when selecting or hiding a row.
     if ($("list").firstChild !== entries[0]?.row) $("list").replaceChildren();
@@ -14250,7 +18554,9 @@ async function startViewer() {
         $("list").append(row);
       }
       const row = e.row;
-      row.hidden = !(e.code + " " + e.name).toLowerCase().includes(query);
+      row.hidden = !searchIndex
+        .normalize(e.code + " " + e.name)
+        .includes(query);
       if (!row.hidden) count++;
       row.className =
         "item" +
@@ -14265,7 +18571,14 @@ async function startViewer() {
         row.lastChild.textContent + " " + e.code + " " + e.name,
       );
     }
-    $("count").textContent = count + " / " + entries.length;
+    const more = searchIndex.show(
+      query,
+      query ? new Set(entries.map((e) => e.code)) : null,
+      count,
+    );
+    $("count").textContent = query
+      ? count + more + " 筆"
+      : count + " / " + entries.length;
   }
   function update() {
     $("read").textContent = Math.round(progress * 100) + "%";
@@ -14333,6 +18646,7 @@ async function startViewer() {
     return false;
   }
   function setTool(id) {
+    if (id === "tool" && previousView) return;
     tool = id;
     for (const name of ["pan", "spin", "tool"]) pressed($(name), id === name);
     canvas.className = id === "pan" ? "move" : id === "tool" ? "parts" : "";
@@ -14352,11 +18666,11 @@ async function startViewer() {
       },
       camera,
     );
-    return (
+    return inspection.pick(
       ray.intersectObjects(
         entries.filter((e) => e.mesh.visible).map((e) => e.mesh),
         false,
-      )[0]?.object.userData.entry || null
+      ),
     );
   }
   function offset(x, y, size = width) {
@@ -14669,30 +18983,241 @@ async function startViewer() {
   };
   $("search").oninput = list;
 
+  // Navigation retains only transforms and IDs. The disposed GPU buffers from
+  // a previous level are never kept alive by the back stack.
+  function snapshot() {
+    cancel();
+    return {
+      mode,
+      level,
+      group,
+      part,
+      activeCar,
+      view,
+      tool,
+      az,
+      el,
+      width,
+      aspect,
+      progress,
+      car: $("car").value,
+      target: target.clone(),
+      search: $("search").value,
+      scroll: panel === "catalogTab" ? $("list").scrollTop : catalogScroll,
+      selected: selected?.code,
+      isolated: isolated?.code,
+      entries: entries.map((e) => ({
+        position: e.mesh.position.clone(),
+        hidden: e.hidden,
+      })),
+      undo: history.slice(),
+      inspection: inspection.snapshot(),
+    };
+  }
+  function remember() {
+    parents.push(snapshot());
+    if (parents.length > 10) parents.shift();
+  }
+  function restore(state) {
+    ({ mode, level, group, part, activeCar } = state);
+    $("car").value = state.car;
+    rebuild();
+    entries.forEach((e, i) => {
+      e.mesh.position.copy(state.entries[i].position);
+      e.hidden = state.entries[i].hidden;
+    });
+    history.push(...state.undo);
+    ({ view, az, el, progress } = state);
+    width = state.width * Math.max(1, aspect / state.aspect);
+    target.copy(state.target);
+    setTool(state.tool);
+    $("search").value = state.search;
+    isolated = entries.find((e) => e.code === state.isolated);
+    select(entries.find((e) => e.code === state.selected));
+    inspection.restore(state.inspection);
+    catalogScroll = state.scroll;
+    $("list").scrollTop = catalogScroll;
+    update();
+  }
+  function jumpTo(hit) {
+    remember();
+    activeCar = hit.car;
+    level = hit.id == null ? 0 : 1;
+    group = hit.group;
+    if (!level) mode = "all";
+    inspection.restore();
+    rebuild();
+    const match = entries.find((e) => e.code === hit.code);
+    if (!match) return;
+    select(match);
+    fit(true);
+    match.row.scrollIntoView({ block: "nearest" });
+    match.row.firstChild.focus({ preventScroll: true });
+  }
+
+  const tabs = ["catalogTab", "inspectionTab", "maintenance"];
+  const motionNotes = {
+    wheels: "黃點標示輪緣轉動。觀察兩輪與輪軸同步旋轉，煞車卡鉗留在原位。",
+    suspension: "輪軸位置固定。觀察構架下沉時，螺旋彈簧與空氣彈簧的壓縮。",
+    doors: "門扇先向車外推出，再沿兩側滑開；關門時順序相反。",
+  };
+  let panel = "catalogTab",
+    catalogScroll = 0;
+  function showPanel(id) {
+    if (id === "maintenance" && document.body?.classList.contains("big"))
+      $("wide").click();
+    if (id !== panel && previousView) stopActivity();
+    const change = id !== panel;
+    if (change && panel === "catalogTab") catalogScroll = $("list").scrollTop;
+    panel = id;
+    for (const key of tabs) $(key).setAttribute("aria-pressed", key === id);
+    $("catalogTools").hidden = $("searchBar").hidden = id !== "catalogTab";
+    $("inspectionPanel").hidden = id !== "inspectionTab";
+    $("lessonPanel").hidden = id !== "maintenance";
+    $("lessonIntro").hidden = !!exercise;
+    $("lessonSession").hidden = !exercise;
+    $("lessonGroup").disabled = $("lessonType").disabled = !!exercise;
+    $("motionControls").hidden = !preview;
+    $("list").hidden = id !== "catalogTab" && !exercise;
+    if (change && id === "catalogTab") $("list").scrollTop = catalogScroll;
+    for (const key of Object.keys(motionNotes))
+      $(key).setAttribute("aria-pressed", key === preview?.kind);
+    $("motionNote").textContent = preview
+      ? motionNotes[preview.kind]
+      : "選擇動作查看機構。結束後會回到原本的拆解位置。";
+  }
+  for (const id of tabs) $(id).onclick = () => showPanel(id);
+  function beginActivity(unit) {
+    previousView = snapshot();
+    activeCar = carChoice();
+    level = 1;
+    group = unit;
+    setTool("pan");
+    inspection.restore();
+    rebuild();
+  }
+  function stopActivity() {
+    if (!previousView) return;
+    const state = previousView;
+    preview?.mechanism.reset();
+    exercise = preview = previousView = null;
+    restore(state);
+    showPanel(panel);
+  }
+  $("startLesson").onclick = () => {
+    beginActivity(+$("lessonGroup").value);
+    exercise = assemblyLesson(
+      group,
+      $("lessonType").value,
+      entries,
+      select,
+      fit,
+      draw,
+    );
+    showPanel("maintenance");
+  };
+  $("answerLesson").onclick = () => exercise?.answer(selected);
+  $("lessonHint").onclick = () => exercise?.hint();
+  $("endLesson").onclick = stopActivity;
+  function pose(phase) {
+    preview.phase = phase;
+    preview.mechanism.pose(phase);
+    $("motionPhase").value = Math.round(phase * 100);
+    $("motionPercent").textContent = $("motionPhase").value + "%";
+  }
+  function runPreview(playing) {
+    preview.playing = playing;
+    preview.time = null;
+    $("toggleMotion").textContent = playing ? "暫停" : "播放";
+    draw();
+  }
+  for (const kind of Object.keys(motionNotes))
+    $(kind).onclick = () => {
+      if (preview) stopActivity();
+      const unit = level ? group : selected?.id;
+      const demoGroup =
+        kind === "doors"
+          ? unit >= 28 && unit <= 33
+            ? unit
+            : 28
+          : unit === 11
+            ? 11
+            : 10;
+      beginActivity(demoGroup);
+      preview = {
+        kind,
+        mechanism: createMechanism(entries, group, kind),
+        period: { wheels: 3200, suspension: 2600, doors: 6000 }[kind],
+      };
+      // A shallow side view keeps the axle markings and the entire door stroke in frame.
+      az =
+        (activeCar === "B" ? Math.PI : 0) + (group >= 31 ? Math.PI : 0) - 0.28;
+      el = 0.13;
+      pose(0.5);
+      if (kind === "doors")
+        preview.travel = new Map(
+          entries.map((e) => [e, [vec(), e.mesh.position.clone()]]),
+        );
+      fit();
+      if (!reducedMotion.matches) pose(0);
+      runPreview(!reducedMotion.matches);
+      showPanel("inspectionTab");
+    };
+  $("toggleMotion").onclick = () => runPreview(!preview.playing);
+  $("motionPhase").oninput = () => {
+    runPreview(false);
+    pose(+$("motionPhase").value / 100);
+  };
+  $("endMotion").onclick = stopActivity;
+
   for (const [id, info] of Object.entries(MODEL_INFO)) {
     if (!info.merged)
       $("quick").add(new Option(number(id) + " " + info.name, id));
   }
   $("quick").onchange = () => {
+    const id = +$("quick").value;
+    showPanel("catalogTab");
+    if (!id && parents.length) {
+      const root = parents[0];
+      parents.length = 0;
+      restore(root);
+      return;
+    }
+    if (!level && id) remember();
     activeCar = carChoice();
-    group = +$("quick").value;
+    group = id;
     level = group ? 1 : 0;
+    inspection.restore();
     rebuild();
   };
   $("car").onchange = () => {
-    activeCar = $("car").value === "B" ? "B" : "A";
+    const choice = $("car").value;
+    showPanel("catalogTab");
+    $("car").value = choice;
+    parents.length = 0;
+    activeCar = choice === "B" ? "B" : "A";
     level = 0;
     rebuild();
   };
   $("detail").onclick = () => {
+    remember();
     activeCar = selected.car;
     if (level) part = selected.id;
     else group = selected.id;
     level++;
+    inspection.restore();
     rebuild();
     $("back").focus();
   };
   $("back").onclick = () => {
+    const inActivity = !!previousView;
+    showPanel("catalogTab");
+    if (inActivity) return;
+    if (parents.length) {
+      restore(parents.pop());
+      canvas.focus({ preventScroll: true });
+      return;
+    }
     level = Math.max(0, level - 1);
     rebuild();
     if (!level) canvas.focus();
@@ -14700,12 +19225,17 @@ async function startViewer() {
   document.querySelectorAll("[data-mode]").forEach(
     (b) =>
       (b.onclick = () => {
+        showPanel("catalogTab");
+        parents.length = 0;
         mode = b.dataset.mode;
         level = 0;
         rebuild();
       }),
   );
   $("reset").onclick = () => {
+    showPanel("catalogTab");
+    parents.length = 0;
+    inspection.restore();
     mode = "all";
     level = 0;
     $("car").value = "both";
@@ -14715,6 +19245,7 @@ async function startViewer() {
   };
   $("take").onchange = () => {
     const shot = shots[$("take").value];
+    showPanel("catalogTab");
     $("take").value = "";
     if (
       !shot ||
@@ -14722,6 +19253,7 @@ async function startViewer() {
         !confirm("切換特寫會還原分解位置。繼續？"))
     )
       return;
+    parents.length = 0;
     activeCar = carChoice();
     level = 0;
     mode = "all";
@@ -14806,6 +19338,7 @@ async function startViewer() {
     const button = $(id);
     button.onclick = () => {
       if ($("ride").open) return;
+      if (preview) runPreview(false);
       cancel();
       ride.enter(id === "driveCab" ? carChoice() : "salonA");
     };
@@ -14832,6 +19365,8 @@ async function startViewer() {
     };
   }
   new ResizeObserver(resize).observe(stage);
+  inspection.restore();
+  showPanel("catalogTab");
   resize();
   setTool("pan");
   rebuild();

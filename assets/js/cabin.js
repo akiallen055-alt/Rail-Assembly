@@ -177,8 +177,8 @@ function rideFixtures(blocks) {
   return { geometry, posts };
 }
 
-// Printed panels are reused as instanced quads. One live texture per platform
-// side serves all six displays, regardless of the orientation of the coach.
+// Instanced quads share a single route map and LED texture on each bank,
+// regardless of the orientation of the coach.
 function cabinPanel(width, height, resolution, paint) {
   const canvas = document.createElement("canvas");
   canvas.width = resolution;
@@ -211,32 +211,59 @@ function cabinPanel(width, height, resolution, paint) {
   };
 }
 
-function routeStrip(side) {
-  return cabinPanel(1.426, 0.176, 1536, (ctx, w, h) => {
-    const names = routeStops.slice();
-    if (side < 0) names.reverse();
-    const pad = 74,
-      y = h / 2;
-    ctx.fillStyle = "#f4f4e9";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#137862";
-    ctx.fillRect(pad, y - 7, w - pad * 2, 14);
-    ctx.font = "bold 32px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    names.forEach((name, i) => {
-      const x = pad + (i * (w - pad * 2)) / (names.length - 1);
-      ctx.fillStyle = "#123737";
-      ctx.fillText(name, x, y + (i % 2 ? 52 : -52), 136);
+function drawCabinRoute(bank, station, direction, wraps) {
+  const { ctx, map } = bank.strip;
+  const { width: w, height: h } = ctx.canvas;
+  const pad = 77,
+    y = h / 2,
+    step = (w - 2 * pad) / (routeStops.length - 1);
+  // The two displays face each other: the lettering stays upright but the
+  // track runs right-to-left on one side and left-to-right on the other.
+  const sign = bank.side * direction;
+  const point = (i) => (bank.side > 0 ? pad + i * step : w - pad - i * step);
+  const focus = point(
+    wraps ? (direction > 0 ? 0 : routeStops.length - 1) : station.index,
+  );
+  const accent = station.arrived ? "#097351" : "#c94417";
+  ctx.fillStyle = "#f4f4e9";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#b5c4bb";
+  ctx.fillRect(pad, y - 8, w - pad * 2, 16);
+  ctx.fillStyle = "#137862";
+  ctx.fillRect(focus, y - 8, sign > 0 ? w - pad - focus : pad - focus, 16);
+  ctx.font = "bold 34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  routeStops.forEach((name, i) => {
+    const x = point(i);
+    const labelY = y + (i % 2 ? 54 : -54);
+    const selected = i === station.index,
+      passed = !wraps && (i - station.index) * direction < 0;
+    if (i !== routeStops.length - 1) {
+      const mid = (x + point(i + 1)) / 2;
+      ctx.fillStyle = "#f3f9ee";
       ctx.beginPath();
-      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.moveTo(mid + sign * 9, y);
+      ctx.lineTo(mid - sign * 6, y - 6);
+      ctx.lineTo(mid - sign * 6, y + 6);
       ctx.fill();
-      ctx.fillStyle = "#faf8ec";
-      ctx.beginPath();
-      ctx.arc(x, y, 8, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    }
+    if (selected) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(x - 69, labelY - 22, 138, 44);
+    }
+    ctx.fillStyle = selected ? "#ffffff" : passed ? "#788984" : "#123737";
+    ctx.fillText(name, x, labelY, 130);
+    ctx.fillStyle = selected ? accent : passed ? "#98aba4" : "#123737";
+    ctx.beginPath();
+    ctx.arc(x, y, selected ? 24 : 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = selected ? "#fff39f" : "#faf8ec";
+    ctx.beginPath();
+    ctx.arc(x, y, selected ? 13 : 8, 0, Math.PI * 2);
+    ctx.fill();
   });
+  map.needsUpdate = true;
 }
 
 // A plug door first moves clear of the weather seals, then slides along the
@@ -310,7 +337,7 @@ function passengerDoors(scene, kit, glass) {
     const bank = {
       side,
       leaves: [],
-      strip: routeStrip(side),
+      strip: cabinPanel(1.426, 0.176, 1536),
       led: cabinPanel(1.38, 0.116, 1024),
       indicator: new THREE.MeshBasicMaterial(),
       lastLabel: "",
@@ -374,7 +401,18 @@ function passengerDoors(scene, kit, glass) {
   function update(train) {
     const side = train.doorSide ?? train.controls.door;
     const station = train.station;
+    const wraps = train.scenario === "free" && station.index === train.terminal;
+    const routeKey = [
+      station.index,
+      station.arrived,
+      train.direction,
+      wraps,
+    ].join();
     for (const bank of banks) {
+      if (bank.lastRoute !== routeKey) {
+        drawCabinRoute(bank, station, train.direction, wraps);
+        bank.lastRoute = routeKey;
+      }
       const active =
         side === "both" || side === (bank.side < 0 ? "left" : "right");
       const t = active ? clamp(train.doorProgress ?? 1, 0, 1) : 0;
@@ -385,35 +423,46 @@ function passengerDoors(scene, kit, glass) {
         group.position.x = direction * 0.823 * slide * slide * (3 - 2 * slide);
       }
       const moving = t > 0 && t < 1;
-      const state = moving
-        ? train.controls.door === "closed"
-          ? "關門中"
-          : "開門中"
-        : t === 1
-          ? "本側開門"
-          : "";
-      const info =
-        state || (station.arrived ? "已到站" : station.remaining + " m");
-      const label =
-        (station.arrived ? "本站" : "下一站") +
-        "   " +
-        station.name +
-        "    " +
-        info;
+      const jammed = train.fault?.id === "door" && active;
+      const terminal =
+        train.scenario !== "free" && station.index === train.terminal;
+      const title = station.arrived
+        ? terminal
+          ? "終點站"
+          : "本站"
+        : station.remaining <= 80
+          ? "即將抵達"
+          : "下一站";
+      let info = bank.side < 0 ? "本側開門" : "對側開門";
+      if (jammed) info = "車門檢查中";
+      else if (moving)
+        info = train.controls.door === "closed" ? "關門中・請勿靠近" : "開門中";
+      else if (t === 1) info = "本側開門・小心間隙";
+      else if (!station.arrived && station.remaining > 80)
+        info = Math.ceil(station.remaining / 10) * 10 + " m   " + info;
+      else if (station.arrived && !train.service && train.doorsLocked)
+        info = train.finished ? "行程結束" : "車門已鎖";
+      const label = title + station.name + info;
       if (label === bank.lastLabel) continue;
       bank.lastLabel = label;
       bank.indicator.color.set(
-        moving ? 0xff732d : t === 1 ? 0x66f89c : 0x846341,
+        jammed ? 0xff3018 : moving ? 0xff732d : t === 1 ? 0x66f89c : 0x846341,
       );
       const { ctx, map } = bank.led,
         { width: w, height: h } = ctx.canvas;
       ctx.fillStyle = "#061918";
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = moving ? "#ff9561" : "#ffcd61";
+      ctx.fillStyle = station.arrived ? "#61e094" : "#ffcd61";
       ctx.font = "bold 50px monospace";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, 32, h / 2, w - 120);
-      ctx.fillStyle = station.arrived ? "#61e094" : "#ffcd61";
+      ctx.fillText(title, 28, h / 2, 200);
+      ctx.font = "bold 64px monospace";
+      ctx.fillText(station.name, 262, h / 2, 255);
+      ctx.fillStyle = moving || jammed ? "#ff8961" : "#ffcf68";
+      ctx.font = "bold 48px monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(info, w - 71, h / 2, 410);
+      ctx.textAlign = "left";
       ctx.beginPath();
       ctx.arc(w - 41, h / 2, 10, 0, 2 * Math.PI);
       ctx.fill();

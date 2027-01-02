@@ -164,6 +164,12 @@ async function startViewer() {
   const pointers = new Map();
   let drag,
     space = false;
+  const parents = [];
+  const inspection = assemblyInspection(entries, camera, draw);
+  const searchIndex = assemblySearch(catalog, jumpTo);
+  let exercise = null,
+    preview = null,
+    previousView = null;
   const ride = createRide({
     renderer,
     blocks,
@@ -270,6 +276,7 @@ async function startViewer() {
         if (!geometries.has(id)) geometries.set(id, railGeometry(set));
         const geometry = geometries.get(id),
           mesh = new THREE.Mesh(geometry, railMaterial(uniforms));
+        inspection.configure(mesh.material);
         cars[car].add(mesh);
         // 兩節車各帶一半；在編組接合面相接，不把它當成每節車的車頭連結器。
         if (!level && both && id === 5)
@@ -315,9 +322,11 @@ async function startViewer() {
         panel.coatings.push(coating);
       }
     }
-    $("play").disabled = $("slider").disabled = !entries.some((e) => e.movable);
+    $("play").disabled = $("slider").disabled =
+      !!previousView || !entries.some((e) => e.movable);
+    $("tool").disabled = !!previousView;
     $("quick").value = level ? group : "";
-    $("back").hidden = !level;
+    $("back").hidden = !level && !parents.length;
     document
       .querySelectorAll("[data-mode]")
       .forEach((b) => pressed(b, !level && mode === b.dataset.mode));
@@ -335,6 +344,7 @@ async function startViewer() {
     view = 0;
     preset();
     select(null);
+    inspection.apply();
     update();
   }
   function orient() {
@@ -381,6 +391,11 @@ async function startViewer() {
       box = new THREE.Box3();
     for (const e of entries) {
       if (!e.mesh.visible || (only && e !== selected)) continue;
+      // A fit or resize while the doors are closed must still leave space for
+      // both leaves to open. Their actual end positions come from the demo.
+      const offsets =
+        preview?.travel?.get(e) ??
+        (extended ? [vec(), e.delta, e.mesh.position] : [e.mesh.position]);
       for (const b of e.set)
         for (let i = 0; i < 8; i++) {
           const p = vec(
@@ -388,9 +403,7 @@ async function startViewer() {
               (a, j) => b.box[(i >> j) & 1 ? "max" : "min"][a],
             ),
           ).multiply(e.mesh.scale);
-          for (const offset of extended
-            ? [vec(), e.delta, e.mesh.position]
-            : [e.mesh.position]) {
+          for (const offset of offsets) {
             box.expandByPoint(
               cars[e.car]
                 .localToWorld(p.clone().add(offset))
@@ -411,6 +424,12 @@ async function startViewer() {
     requestAnimationFrame((now) => {
       queued = false;
       if ($("ride").open) return;
+      if (preview?.playing) {
+        const dt = preview.time == null ? 0 : Math.min(120, now - preview.time);
+        preview.time = now;
+        pose((preview.phase + dt / preview.period) % 1);
+        draw();
+      }
       if (animation) {
         const { from, to, start } = animation,
           t = clamp((now - start) / 1560, 0, 1);
@@ -427,7 +446,7 @@ async function startViewer() {
       guide.visible = false;
       if (selected?.mesh.visible) {
         const p = worldPoint(selected);
-        if (selected.mesh.position.lengthSq() > 1e-9) {
+        if (!preview && selected.mesh.position.lengthSq() > 1e-9) {
           guide.geometry.setFromPoints([
             cars[selected.car].localToWorld(
               selected.center.clone().multiply(selected.mesh.scale),
@@ -510,7 +529,7 @@ async function startViewer() {
     draw();
   }
   function list() {
-    const query = $("search").value.trim().toLowerCase();
+    const query = searchIndex.normalize($("search").value);
     let count = 0;
     // Keep the same DOM nodes and keyboard focus when selecting or hiding a row.
     if ($("list").firstChild !== entries[0]?.row) $("list").replaceChildren();
@@ -535,7 +554,9 @@ async function startViewer() {
         $("list").append(row);
       }
       const row = e.row;
-      row.hidden = !(e.code + " " + e.name).toLowerCase().includes(query);
+      row.hidden = !searchIndex
+        .normalize(e.code + " " + e.name)
+        .includes(query);
       if (!row.hidden) count++;
       row.className =
         "item" +
@@ -550,7 +571,14 @@ async function startViewer() {
         row.lastChild.textContent + " " + e.code + " " + e.name,
       );
     }
-    $("count").textContent = count + " / " + entries.length;
+    const more = searchIndex.show(
+      query,
+      query ? new Set(entries.map((e) => e.code)) : null,
+      count,
+    );
+    $("count").textContent = query
+      ? count + more + " 筆"
+      : count + " / " + entries.length;
   }
   function update() {
     $("read").textContent = Math.round(progress * 100) + "%";
@@ -618,6 +646,7 @@ async function startViewer() {
     return false;
   }
   function setTool(id) {
+    if (id === "tool" && previousView) return;
     tool = id;
     for (const name of ["pan", "spin", "tool"]) pressed($(name), id === name);
     canvas.className = id === "pan" ? "move" : id === "tool" ? "parts" : "";
@@ -637,11 +666,11 @@ async function startViewer() {
       },
       camera,
     );
-    return (
+    return inspection.pick(
       ray.intersectObjects(
         entries.filter((e) => e.mesh.visible).map((e) => e.mesh),
         false,
-      )[0]?.object.userData.entry || null
+      ),
     );
   }
   function offset(x, y, size = width) {
@@ -954,30 +983,241 @@ async function startViewer() {
   };
   $("search").oninput = list;
 
+  // Navigation retains only transforms and IDs. The disposed GPU buffers from
+  // a previous level are never kept alive by the back stack.
+  function snapshot() {
+    cancel();
+    return {
+      mode,
+      level,
+      group,
+      part,
+      activeCar,
+      view,
+      tool,
+      az,
+      el,
+      width,
+      aspect,
+      progress,
+      car: $("car").value,
+      target: target.clone(),
+      search: $("search").value,
+      scroll: panel === "catalogTab" ? $("list").scrollTop : catalogScroll,
+      selected: selected?.code,
+      isolated: isolated?.code,
+      entries: entries.map((e) => ({
+        position: e.mesh.position.clone(),
+        hidden: e.hidden,
+      })),
+      undo: history.slice(),
+      inspection: inspection.snapshot(),
+    };
+  }
+  function remember() {
+    parents.push(snapshot());
+    if (parents.length > 10) parents.shift();
+  }
+  function restore(state) {
+    ({ mode, level, group, part, activeCar } = state);
+    $("car").value = state.car;
+    rebuild();
+    entries.forEach((e, i) => {
+      e.mesh.position.copy(state.entries[i].position);
+      e.hidden = state.entries[i].hidden;
+    });
+    history.push(...state.undo);
+    ({ view, az, el, progress } = state);
+    width = state.width * Math.max(1, aspect / state.aspect);
+    target.copy(state.target);
+    setTool(state.tool);
+    $("search").value = state.search;
+    isolated = entries.find((e) => e.code === state.isolated);
+    select(entries.find((e) => e.code === state.selected));
+    inspection.restore(state.inspection);
+    catalogScroll = state.scroll;
+    $("list").scrollTop = catalogScroll;
+    update();
+  }
+  function jumpTo(hit) {
+    remember();
+    activeCar = hit.car;
+    level = hit.id == null ? 0 : 1;
+    group = hit.group;
+    if (!level) mode = "all";
+    inspection.restore();
+    rebuild();
+    const match = entries.find((e) => e.code === hit.code);
+    if (!match) return;
+    select(match);
+    fit(true);
+    match.row.scrollIntoView({ block: "nearest" });
+    match.row.firstChild.focus({ preventScroll: true });
+  }
+
+  const tabs = ["catalogTab", "inspectionTab", "maintenance"];
+  const motionNotes = {
+    wheels: "黃點標示輪緣轉動。觀察兩輪與輪軸同步旋轉，煞車卡鉗留在原位。",
+    suspension: "輪軸位置固定。觀察構架下沉時，螺旋彈簧與空氣彈簧的壓縮。",
+    doors: "門扇先向車外推出，再沿兩側滑開；關門時順序相反。",
+  };
+  let panel = "catalogTab",
+    catalogScroll = 0;
+  function showPanel(id) {
+    if (id === "maintenance" && document.body?.classList.contains("big"))
+      $("wide").click();
+    if (id !== panel && previousView) stopActivity();
+    const change = id !== panel;
+    if (change && panel === "catalogTab") catalogScroll = $("list").scrollTop;
+    panel = id;
+    for (const key of tabs) $(key).setAttribute("aria-pressed", key === id);
+    $("catalogTools").hidden = $("searchBar").hidden = id !== "catalogTab";
+    $("inspectionPanel").hidden = id !== "inspectionTab";
+    $("lessonPanel").hidden = id !== "maintenance";
+    $("lessonIntro").hidden = !!exercise;
+    $("lessonSession").hidden = !exercise;
+    $("lessonGroup").disabled = $("lessonType").disabled = !!exercise;
+    $("motionControls").hidden = !preview;
+    $("list").hidden = id !== "catalogTab" && !exercise;
+    if (change && id === "catalogTab") $("list").scrollTop = catalogScroll;
+    for (const key of Object.keys(motionNotes))
+      $(key).setAttribute("aria-pressed", key === preview?.kind);
+    $("motionNote").textContent = preview
+      ? motionNotes[preview.kind]
+      : "選擇動作查看機構。結束後會回到原本的拆解位置。";
+  }
+  for (const id of tabs) $(id).onclick = () => showPanel(id);
+  function beginActivity(unit) {
+    previousView = snapshot();
+    activeCar = carChoice();
+    level = 1;
+    group = unit;
+    setTool("pan");
+    inspection.restore();
+    rebuild();
+  }
+  function stopActivity() {
+    if (!previousView) return;
+    const state = previousView;
+    preview?.mechanism.reset();
+    exercise = preview = previousView = null;
+    restore(state);
+    showPanel(panel);
+  }
+  $("startLesson").onclick = () => {
+    beginActivity(+$("lessonGroup").value);
+    exercise = assemblyLesson(
+      group,
+      $("lessonType").value,
+      entries,
+      select,
+      fit,
+      draw,
+    );
+    showPanel("maintenance");
+  };
+  $("answerLesson").onclick = () => exercise?.answer(selected);
+  $("lessonHint").onclick = () => exercise?.hint();
+  $("endLesson").onclick = stopActivity;
+  function pose(phase) {
+    preview.phase = phase;
+    preview.mechanism.pose(phase);
+    $("motionPhase").value = Math.round(phase * 100);
+    $("motionPercent").textContent = $("motionPhase").value + "%";
+  }
+  function runPreview(playing) {
+    preview.playing = playing;
+    preview.time = null;
+    $("toggleMotion").textContent = playing ? "暫停" : "播放";
+    draw();
+  }
+  for (const kind of Object.keys(motionNotes))
+    $(kind).onclick = () => {
+      if (preview) stopActivity();
+      const unit = level ? group : selected?.id;
+      const demoGroup =
+        kind === "doors"
+          ? unit >= 28 && unit <= 33
+            ? unit
+            : 28
+          : unit === 11
+            ? 11
+            : 10;
+      beginActivity(demoGroup);
+      preview = {
+        kind,
+        mechanism: createMechanism(entries, group, kind),
+        period: { wheels: 3200, suspension: 2600, doors: 6000 }[kind],
+      };
+      // A shallow side view keeps the axle markings and the entire door stroke in frame.
+      az =
+        (activeCar === "B" ? Math.PI : 0) + (group >= 31 ? Math.PI : 0) - 0.28;
+      el = 0.13;
+      pose(0.5);
+      if (kind === "doors")
+        preview.travel = new Map(
+          entries.map((e) => [e, [vec(), e.mesh.position.clone()]]),
+        );
+      fit();
+      if (!reducedMotion.matches) pose(0);
+      runPreview(!reducedMotion.matches);
+      showPanel("inspectionTab");
+    };
+  $("toggleMotion").onclick = () => runPreview(!preview.playing);
+  $("motionPhase").oninput = () => {
+    runPreview(false);
+    pose(+$("motionPhase").value / 100);
+  };
+  $("endMotion").onclick = stopActivity;
+
   for (const [id, info] of Object.entries(MODEL_INFO)) {
     if (!info.merged)
       $("quick").add(new Option(number(id) + " " + info.name, id));
   }
   $("quick").onchange = () => {
+    const id = +$("quick").value;
+    showPanel("catalogTab");
+    if (!id && parents.length) {
+      const root = parents[0];
+      parents.length = 0;
+      restore(root);
+      return;
+    }
+    if (!level && id) remember();
     activeCar = carChoice();
-    group = +$("quick").value;
+    group = id;
     level = group ? 1 : 0;
+    inspection.restore();
     rebuild();
   };
   $("car").onchange = () => {
-    activeCar = $("car").value === "B" ? "B" : "A";
+    const choice = $("car").value;
+    showPanel("catalogTab");
+    $("car").value = choice;
+    parents.length = 0;
+    activeCar = choice === "B" ? "B" : "A";
     level = 0;
     rebuild();
   };
   $("detail").onclick = () => {
+    remember();
     activeCar = selected.car;
     if (level) part = selected.id;
     else group = selected.id;
     level++;
+    inspection.restore();
     rebuild();
     $("back").focus();
   };
   $("back").onclick = () => {
+    const inActivity = !!previousView;
+    showPanel("catalogTab");
+    if (inActivity) return;
+    if (parents.length) {
+      restore(parents.pop());
+      canvas.focus({ preventScroll: true });
+      return;
+    }
     level = Math.max(0, level - 1);
     rebuild();
     if (!level) canvas.focus();
@@ -985,12 +1225,17 @@ async function startViewer() {
   document.querySelectorAll("[data-mode]").forEach(
     (b) =>
       (b.onclick = () => {
+        showPanel("catalogTab");
+        parents.length = 0;
         mode = b.dataset.mode;
         level = 0;
         rebuild();
       }),
   );
   $("reset").onclick = () => {
+    showPanel("catalogTab");
+    parents.length = 0;
+    inspection.restore();
     mode = "all";
     level = 0;
     $("car").value = "both";
@@ -1000,6 +1245,7 @@ async function startViewer() {
   };
   $("take").onchange = () => {
     const shot = shots[$("take").value];
+    showPanel("catalogTab");
     $("take").value = "";
     if (
       !shot ||
@@ -1007,6 +1253,7 @@ async function startViewer() {
         !confirm("切換特寫會還原分解位置。繼續？"))
     )
       return;
+    parents.length = 0;
     activeCar = carChoice();
     level = 0;
     mode = "all";
@@ -1091,6 +1338,7 @@ async function startViewer() {
     const button = $(id);
     button.onclick = () => {
       if ($("ride").open) return;
+      if (preview) runPreview(false);
       cancel();
       ride.enter(id === "driveCab" ? carChoice() : "salonA");
     };
@@ -1117,6 +1365,8 @@ async function startViewer() {
     };
   }
   new ResizeObserver(resize).observe(stage);
+  inspection.restore();
+  showPanel("catalogTab");
   resize();
   setTool("pan");
   rebuild();
