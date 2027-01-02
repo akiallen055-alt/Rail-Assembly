@@ -2069,6 +2069,183 @@ header #driveCab {
   right: 14px;
   bottom: 14px;
   padding: 5px;
+  max-width: calc(100% - 28px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#stationTools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}
+#ride #platformLayout {
+  min-height: 39px;
+  font-size: 13px;
+}
+#stationTools button {
+  flex-grow: 1;
+  white-space: nowrap;
+}
+#passengerActions {
+  display: flex;
+  gap: 4px;
+}
+#ride #passengerActions button[aria-pressed="true"] {
+  color: #112e35;
+  background: #c4e662;
+  border-color: #d6f290;
+}
+@media (max-width: 760px), (max-height: 545px) {
+  #stationTools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(460px, calc(100% - 14px));
+    gap: 4px;
+    max-width: none;
+  }
+  #ride #stationTools label {
+    grid-column: span 2;
+    gap: 2px;
+    padding-left: 0;
+    font-size: 12px;
+    justify-content: space-between;
+  }
+  #stationTools:has(#ticketMachine[hidden]) :is(#elevatorCall, #elevatorRide) {
+    grid-column: span 2;
+  }
+  #ride #platformLayout {
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  #passengerActions {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  #ride #walk {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  #passengerActions {
+    display: contents;
+  }
+  #ride:not(.inCab) #controls {
+    overflow-y: auto;
+    justify-content: safe center;
+  }
+}
+#ticketVending {
+  width: min(390px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  border: 1px solid #90b9b9;
+  border-radius: 12px;
+  background: #f7fbf8;
+  color: #102f38;
+  box-shadow: 0 18px 60px #061e2966;
+}
+#ticketVending h2 {
+  margin: 0 0 8px;
+}
+#ticketVending > p {
+  margin: 0 0 12px;
+}
+#ticketVending form {
+  display: grid;
+  gap: 12px;
+}
+#ticketVending label {
+  display: grid;
+  gap: 5px;
+  color: #274956;
+  font-weight: 600;
+}
+#ticketVending :is(input, select) {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid #8caaaf;
+  border-radius: 6px;
+  background: #fff;
+  color: #102f38;
+}
+#ticketVending .ticketTotal {
+  margin: 2px 0 0;
+  color: #102f38;
+  font-size: 18px;
+}
+#ticketVending #ticketStatus {
+  min-height: 20px;
+  margin: 0;
+  color: #006e63;
+  font-weight: 600;
+}
+#ticketVending[open] {
+  animation: ticket-panel-in 280ms ease-out;
+}
+#ticketVending .coinPanel {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 9px;
+  border: 1px solid #9dc1be;
+  border-radius: 8px;
+  background: #edf7f4;
+}
+#ticketVending .coinPanel button {
+  float: none;
+  min-width: 48px;
+  border: 2px solid #d8a52d;
+  border-radius: 50%;
+  background: #ffe49a;
+  color: #5d4300;
+  font-weight: 800;
+  aspect-ratio: 1;
+}
+#ticketVending #coinInserted {
+  margin-left: auto;
+  color: #006e63;
+}
+#ticketVending #coinInserted.coinAccepted {
+  animation: coin-drop 300ms ease-out;
+}
+@keyframes ticket-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes coin-drop {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(3px);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+#ticketVending .actions button {
+  float: none;
+  min-height: 42px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ticketVending[open],
+  #ticketVending #coinInserted.coinAccepted {
+    animation: none;
+  }
 }
 #serviceLine {
   right: 16px;
@@ -2769,8 +2946,20 @@ header #driveCab {
           <button id="emergency">急停</button>
         </div>
         <div id="stationTools" hidden>
+          <label>
+            月台型式
+            <select id="platformLayout" aria-label="月台型式">
+              <option value="single">單側月台</option>
+              <option value="double">雙側月台</option>
+              <option value="island">島式月台</option>
+              <option value="mixed">混合式月台</option>
+            </select>
+          </label>
+          <button id="stairs">樓梯</button>
           <button id="escalator">電扶梯</button>
-          <button id="elevator">電梯</button>
+          <button id="elevatorCall">呼叫電梯</button>
+          <button id="elevatorRide">上／下電梯</button>
+          <button id="ticketMachine">售票機</button>
           <button id="tapCard">刷卡通行</button>
         </div>
         <div id="caption" hidden></div>
@@ -2785,12 +2974,51 @@ header #driveCab {
           <button id="goA">前進</button>
           <button id="goB">後退</button>
           <button id="turn">轉身</button>
+          <div id="passengerActions" hidden>
+            <button id="passengerSit" aria-pressed="false">坐下</button>
+            <button id="passengerStand" aria-pressed="true">站著</button>
+            <button id="passengerStrap" aria-pressed="false">握住拉環</button>
+          </div>
           <button id="desk" class="primary">到駕駛台</button>
           <button id="stationDoor">開車門</button>
           <button id="exitStation">出月台</button>
           <button id="downConcourse">下穿堂層</button>
         </div>
       </div>
+    </dialog>
+    <dialog id="ticketVending" aria-labelledby="ticketTitle">
+      <h2 id="ticketTitle">自動售票機</h2>
+      <p>模擬購票，不會實際扣款或收集付款資料。</p>
+      <form id="ticketPurchase">
+        <label>
+          目的地
+          <select id="ticketDestination" required></select>
+        </label>
+        <label>
+          張數
+          <input id="ticketQuantity" type="number" min="1" max="8" value="1" required />
+        </label>
+        <label>
+          支付方式
+          <select id="ticketPayment">
+            <option value="cash">投入金幣</option>
+            <option value="card">悠遊卡／信用卡</option>
+          </select>
+        </label>
+        <p class="ticketTotal">應付金額：<strong id="ticketFare">NT$ 25</strong></p>
+        <div id="coinPanel" class="coinPanel">
+          <span>投入金幣：</span>
+          <button type="button" data-coin="10">10</button>
+          <button type="button" data-coin="20">20</button>
+          <button type="button" data-coin="50">50</button>
+          <strong id="coinInserted">NT$ 0</strong>
+        </div>
+        <p id="ticketStatus" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="cancelTicket" type="button">關閉</button>
+          <button id="purchaseTicket" class="primary" type="submit" disabled>模擬購票</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="journeys" aria-labelledby="journeyTitle">
       <div class="journeyTop">
@@ -2886,6 +3114,9 @@ header #driveCab {
       <p>
         車門開啟約 2.5 秒，關門前警示 1.5 秒，再用 3 秒關妥。等車門及月台門全開後，對準門口按住「前進」或用 W、A、S、D 可直接上下車。方塊乘客不會擋路；固定擋板與關閉的門不能穿過。停在門口或月台時，列車會等候。也可用「出月台／回車廂」快速移動。
       </p>
+      <p>
+        在月台可切換月台型式，不會重設行程。搭電梯時先按「呼叫電梯」，再按「上電梯」或「下電梯」。穿堂層的售票機只模擬購票，按 Esc 或「關閉」回到原地。
+      </p>
       <p><label><input type="checkbox" id="effects" checked /> 行駛與機械音效</label></p>
       <form method="dialog"><button class="primary">繼續體驗</button></form>
     </dialog>
@@ -2948,7 +3179,7 @@ header #driveCab {
           R 後方向鍵旋轉，P 後方向鍵平移。
         </li>
         <li>
-          按「上車體驗」進入客室，沿走道前往任一端。先轉左側鑰匙、上掀綠色蓋板，再操作主控桿。停穩後才能離開駕駛台。此為虛擬操作，非實車訓練。
+          按「上車體驗」進入客室，沿走道前往任一端。先轉左側鑰匙、上掀綠色蓋板，再操作主控桿。行駛中可按 C 切換客室與駕駛視角，換端則須停穩。此為虛擬操作，非實車訓練。
         </li>
         <li>
           預設「平移」。在任何位置拖曳都能移動畫面。其他模式可用右鍵、中鍵或按住
@@ -11426,6 +11657,40 @@ const platformObstacles = [
   front: front + 0.2,
 }));
 
+// The walkable boarding edge never moves. Extra decks must clear the two
+// track centres (Y = 0 and 4.2) and the far tunnel wall (Y = 7.8).
+function buildPlatformLayouts(scene, platform, batch) {
+  function addDeck(name, y, width, island) {
+    const group = new THREE.Group();
+    group.name = name;
+    platform.add(group);
+    const { put, finish } = batch(group);
+    put(0x959d9b, 0, y, 1.355, 62, width, 0.32);
+    put(0xb5bcb9, 0, y, 1.522, 62, width, 0.016);
+    put(0xf0bc35, 0, y - width / 2 + 0.1, 1.535, 62, 0.12, 0.012);
+    if (island) {
+      put(0xf0bc35, 0, y + width / 2 - 0.1, 1.535, 62, 0.12, 0.012);
+    } else {
+      const rail = y + width / 2 - 0.1;
+      for (const z of [1.84, 2.46, 2.53])
+        put(0x94a5aa, 0, rail, z, 62, 0.063, 0.057);
+      for (let x = -30; x <= 30; x += 1.5)
+        put(0x899b9d, x, rail, 2.03, 0.047, 0.085, 1.03);
+    }
+    finish();
+    return group;
+  }
+  const opposite = addDeck("Opposite platform", 6.8, 1.6, false);
+  const median = addDeck("Island platform", 2.1, 0.7, true);
+  scene.userData.setPlatformLayout = (layout) => {
+    opposite.visible = layout === "double" || layout === "mixed";
+    median.visible = layout === "island" || layout === "mixed";
+    scene.userData.platformLayout =
+      opposite.visible || median.visible ? layout : "single";
+  };
+  scene.userData.setPlatformLayout("single");
+}
+
 // Sweep the whole step, not just its endpoint: one tap travels 0.85 m, farther
 // than the depth of a sign or column. After contact, slide along the free axis.
 const platformEdge = -2.08;
@@ -12035,6 +12300,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
   scene.userData.platform = platform;
   platform.name = "stationPlatform";
   corridor.add(platform);
+  buildPlatformLayouts(scene, platform, batch);
   const deck = batch(platform);
   // Thin structural slab and tile finish, in four spans around a clear stairwell.
   const stairs = platformStairs;
@@ -12430,7 +12696,18 @@ function buildConcourse(
       put(0x97beb9, -5.2, y + 0.47, -1.73, 0.05, 0.64, 0.53);
   }
   // Window-side ticket machines with inset screens, smart-card readers and trays.
+  const pickShape = new THREE.BoxGeometry(1.1, 1.13, 2.14);
+  const pickMaterial = new THREE.MeshBasicMaterial();
+  platform.userData.ticketMachines = [];
   for (const x of [0.4, 1.56, 2.72]) {
+    // Explicit raycasts still hit invisible meshes. Match the cabinet and
+    // protruding tray, leaving the overhead sign and neighbouring gaps clear.
+    const pick = new THREE.Mesh(pickShape, pickMaterial);
+    pick.visible = false;
+    pick.position.set(x, -8.755, -1.17);
+    pick.userData.ticketMachine = true;
+    room.add(pick);
+    platform.userData.ticketMachines.push(pick);
     put(edge, x, -8.94, -1.17, 1.1, 0.76, 2.14);
     metal(0xbac3c4, x, -8.535, -1.22, 1.03, 0.06, 1.95);
     put(teal, x, -8.475, -0.22, 1.05, 0.15, 0.22);
@@ -13004,15 +13281,24 @@ function buildTransitCrowd(scene, doors) {
       coat = character.coat,
       cloth = character.cloth,
       denim = character.denim;
-    const style = id % 6;
+    const style = id % 9;
     const idle = Math.sin(clock * 1.73 + id * 1.32);
     const cycle = clock * 7.65 + id * 2.61;
-    const stride = Math.sin(cycle) * motion;
-    const hip = 0.808 - motion * (0.027 + 0.013 * Math.abs(stride));
-    const chest = hip + 0.004 * idle;
-    const height = 0.932 + ((id * 13) % 9) * 0.014;
-    const width = 0.93 + ((id * 3) % 7) * 0.019;
-    root.position.set(x, y, 1.535);
+    const gait = motion * motion * (3 - 2 * motion);
+    const stride = Math.sin(cycle) * gait;
+    const stepWeight = (1 + Math.cos(cycle * 2)) * 0.5;
+    const hip =
+      0.808 -
+      gait * (0.027 + 0.013 * Math.abs(stride)) -
+      0.014 * gait * stepWeight;
+    const chest = hip + 0.004 * idle - 0.012 * gait * Math.sin(cycle);
+    const height = 0.87 + ((id * 13) % 9) * 0.013;
+    const width = 1.03 + ((id * 3) % 7) * 0.018;
+    root.position.set(
+      x,
+      y,
+      1.535 + 0.017 * gait * (1 + Math.cos(cycle * 2)) * 0.5,
+    );
     root.rotation.z =
       (facing < 0 ? Math.PI : 0) + 0.11 * Math.sin(id * 1.83) * (1 - motion);
     root.scale.set(width, width, height);
@@ -13020,9 +13306,9 @@ function buildTransitCrowd(scene, doors) {
 
     pivot(0, chest, stride * 0.064);
     part(denim, 0, 0, 0.032, 0.362, 0.258, 0.126);
-    part(coat, 0, 0, 0.324, 0.391, 0.269, 0.522);
+    part(coat, 0, 0, 0.324, 0.391, 0.269, 0.452);
     part(cloth, 0, 0.137, 0.347, 0.107, 0.016, 0.464);
-    part(skin, 0, 0, 0.608, 0.149, 0.154, 0.128);
+    part(skin, 0, 0, 0.568, 0.149, 0.154, 0.128);
     if (detail) {
       part(0x31383e, 0, 0, 0.065, 0.394, 0.274, 0.035);
       part(0xc1ad80, 0, 0.144, 0.064, 0.056, 0.018, 0.033);
@@ -13048,7 +13334,7 @@ function buildTransitCrowd(scene, doors) {
       part(cloth, 0, 0, 0.587, 0.361, 0.321, 0.094);
       part(cloth, 0.097, 0.166, 0.418, 0.099, 0.035, 0.288);
       part(0x2b5358, 0.097, 0.187, 0.321, 0.099, 0.01, 0.028);
-    } else if (style === 5) {
+    } else if (style === 5 || style === 7) {
       part(0x7c4838, 0.099, 0.177, 0.092, 0.23, 0.093, 0.171);
       part(0xb8774e, 0.099, 0.228, 0.122, 0.211, 0.015, 0.08);
       if (detail)
@@ -13062,6 +13348,12 @@ function buildTransitCrowd(scene, doors) {
             0.018,
             0.069,
           );
+    } else if (style === 6) {
+      part(0x2e5f78, 0, -0.18, 0.315, 0.342, 0.185, 0.34);
+      part(cloth, 0, -0.288, 0.223, 0.264, 0.052, 0.15);
+    } else if (style === 8) {
+      part(0x6f4f42, 0, -0.2, 0.303, 0.346, 0.195, 0.361);
+      part(cloth, 0.118, -0.302, 0.248, 0.105, 0.05, 0.19);
     }
     if (role === "station") {
       part(0xf3bd32, 0, 0.169, 0.31, 0.421, 0.019, 0.43);
@@ -13076,60 +13368,80 @@ function buildTransitCrowd(scene, doors) {
     pivot(
       0.007,
       chest + 0.791,
-      0.17 * Math.sin(clock * 0.79 + id) * (1 - motion * 0.8),
-      nod,
+      0.17 * Math.sin(clock * 0.79 + id) * (1 - gait * 0.8) +
+        0.024 * gait * stride,
+      nod - 0.018 * gait * stride,
     );
-    part(skin, 0, 0, 0, 0.301, 0.287, 0.302);
-    part(hair, 0, -0.01, 0.148, 0.337, 0.325, 0.089);
-    part(hair, 0, -0.136, 0.035, 0.329, 0.077, style === 1 ? 0.41 : 0.209);
-    if (role === "crew") part(coat, 0, -0.012, 0.166, 0.365, 0.352, 0.088);
+    const face = 0.371 / 2;
+    part(skin, 0, 0, 0, 0.391, face * 2, 0.392);
+    part(hair, 0, -0.01, 0.188, 0.427, 0.415, 0.105);
+    part(hair, 0, -0.17, 0.045, 0.419, 0.077, style === 1 ? 0.41 : 0.209);
+    if (role === "crew") part(coat, 0, -0.012, 0.213, 0.438, 0.429, 0.088);
     else if (role === "station")
-      part(0xf3bd32, 0, -0.012, 0.166, 0.365, 0.352, 0.088);
+      part(0xf3bd32, 0, -0.012, 0.213, 0.438, 0.429, 0.088);
     for (const s of sides) {
-      part(hair, s * 0.146, -0.017, 0.067, 0.04, 0.217, 0.127);
-      part(skin, s * 0.158, 0.014, -0.019, 0.035, 0.068, 0.07);
+      part(hair, s * 0.186, -0.017, 0.067, 0.05, 0.267, 0.147);
+      part(skin, s * 0.198, 0.014, -0.019, 0.045, 0.068, 0.07);
     }
     if (style === 4) {
-      part(coat, 0, 0, 0.19, 0.352, 0.343, 0.094);
-      part(cloth, 0, 0.176, 0.159, 0.337, 0.105, 0.025);
-      part(0xfff8da, 0, 0.176, 0.203, 0.074, 0.015, 0.047);
+      part(coat, 0, 0, 0.19, 0.435, 0.44, 0.104);
+      part(cloth, 0, 0.22, 0.159, 0.337, 0.105, 0.025);
+      part(0xfff8da, 0, 0.222, 0.203, 0.074, 0.015, 0.047);
     } else {
       const side = id % 2 ? 1 : -1;
-      part(hair, 0.08 * side, 0.135, 0.106, 0.157, 0.051, 0.073);
-      part(hair, -0.03 * side, 0.145, 0.12, 0.078, 0.033, 0.055);
-      if (style === 3) {
+      part(hair, 0.08 * side, face - 0.012, 0.106, 0.157, 0.051, 0.073);
+      part(hair, -0.03 * side, face - 0.002, 0.12, 0.078, 0.033, 0.055);
+      if (style === 3 || style === 7) {
         part(hair, 0, -0.2, 0.113, 0.155, 0.132, 0.172);
         part(cloth, 0, -0.16, 0.132, 0.18, 0.033, 0.078);
       }
+      if (style === 8) part(hair, 0, -0.198, 0.135, 0.19, 0.152, 0.19);
     }
     if (detail) {
       const blink = (clock + id * 0.817) % 4.7 < 0.112;
       for (const s of sides) {
-        const ex = s * 0.066;
-        part(hair, ex, 0.15, 0.052, 0.055, 0.013, 0.012);
-        if (!blink) part(0xfff9e7, ex, 0.15, 0.008, 0.053, 0.014, 0.039);
+        const ex = s * 0.086;
+        part(hair, ex, face + 0.004, 0.052, 0.055, 0.013, 0.012);
+        if (!blink)
+          part(0xfff9e7, ex, face + 0.004, 0.008, 0.053, 0.014, 0.039);
         part(
           0x282634,
           ex - s * 0.004,
-          0.161,
+          face + 0.015,
           0.006,
           0.029,
           0.011,
           blink ? 0.008 : 0.042,
         );
         if (!blink)
-          part(0xfff8ed, ex + 0.003, 0.169, 0.017, 0.009, 0.005, 0.01);
+          part(0xfff8ed, ex + 0.003, face + 0.023, 0.017, 0.009, 0.005, 0.01);
         if (style === 2 || style === 5) {
           for (const a of sides) {
-            part(0x2c3339, ex + a * 0.045, 0.176, 0.008, 0.009, 0.01, 0.072);
-            part(0x2c3339, ex, 0.176, 0.008 + a * 0.032, 0.09, 0.01, 0.009);
+            part(
+              0x2c3339,
+              ex + a * 0.045,
+              face + 0.03,
+              0.008,
+              0.009,
+              0.01,
+              0.072,
+            );
+            part(
+              0x2c3339,
+              ex,
+              face + 0.03,
+              0.008 + a * 0.032,
+              0.09,
+              0.01,
+              0.009,
+            );
           }
         }
       }
       if (style === 2 || style === 5)
-        part(0x2c3339, 0, 0.176, 0.019, 0.049, 0.01, 0.01);
-      part(skin, 0, 0.157, -0.036, 0.034, 0.033, 0.036);
-      part(0x83483b, 0, 0.15, -0.089, 0.066, 0.011, 0.012);
+        part(0x2c3339, 0, face + 0.03, 0.019, 0.082, 0.01, 0.01);
+      part(skin, 0, face + 0.011, -0.036, 0.034, 0.033, 0.036);
+      part(0x83483b, 0, face + 0.004, -0.089, 0.066, 0.011, 0.012);
     }
 
     pivot(0, 0);
@@ -13165,11 +13477,37 @@ function buildTransitCrowd(scene, doors) {
         0.364,
         axis - flex,
       );
-      part(0x252f3b, leg, footY + 0.036, ankle - 0.041, 0.167, 0.262, 0.103);
+      part(
+        0x252f3b,
+        leg,
+        footY + 0.036,
+        ankle - 0.041,
+        0.167,
+        0.262,
+        0.103,
+        0.055 * gait * sign * Math.sin(cycle),
+      );
       if (detail)
-        part(0xe3dece, leg, footY + 0.036, ankle - 0.098, 0.173, 0.268, 0.029);
-      const upper = 0.046 - sign * stride * 0.38 + idle * 0.031;
-      const lower = upper + 0.126 + 0.18 * motion;
+        part(
+          0xe3dece,
+          leg,
+          footY + 0.036,
+          ankle - 0.098,
+          0.173,
+          0.268,
+          0.029,
+          0.055 * gait * sign * Math.sin(cycle),
+        );
+      const upper =
+        0.046 -
+        sign * stride * 0.38 +
+        idle * 0.031 * (1 - gait) +
+        (role === "station" ? 0.04 : 0);
+      const lower =
+        upper +
+        0.126 +
+        0.18 * gait +
+        (role === "crew" ? -0.028 * (1 - gait) : 0);
       const shoulder = chest + 0.512,
         arm = sign * 0.259;
       const elbowY = 0.258 * Math.sin(upper),
@@ -13289,8 +13627,33 @@ function buildTransit(scene, kit) {
     flaps = [],
     treads = [];
   for (const floor of [-2.24, 1.53]) {
-    house.put(0x48656b, -12.5, -3.47, floor + 1.29, 1.94, 1.57, 2.58);
-    house.put(0x233f42, -12.5, -4.27, floor + 1.14, 1.54, 0.05, 2.28);
+    // Keep the cabin within the existing lift footprint. The landing at
+    // Y=-5.87 must be open to walkers, not enclosed by a second box.
+    house.put(0x72888c, -12.5, -3.5, floor + 0.016, 1.92, 1.56, 0.032);
+    house.put(0x344f55, -12.5, -3.5, floor + 2.46, 1.92, 1.56, 0.24);
+    house.put(0x2d454a, -12.5, -2.78, floor + 1.2, 1.92, 0.12, 2.4);
+    house.put(0x94a5aa, -12.5, -2.89, floor + 1.08, 1.62, 0.07, 0.05);
+    house.put(0x48656b, -12.5, -4.25, floor + 2.38, 1.92, 0.08, 0.4);
+    for (const sign of [-1, 1]) {
+      house.put(
+        0x58767b,
+        -12.5 + sign * 0.9,
+        -3.5,
+        floor + 1.2,
+        0.12,
+        1.56,
+        2.4,
+      );
+      house.put(
+        0x48656b,
+        -12.5 + sign * 0.82,
+        -4.25,
+        floor + 1.1,
+        0.28,
+        0.08,
+        2.2,
+      );
+    }
     house.put(
       0xc2ec80,
       -12.5,
@@ -13324,6 +13687,54 @@ function buildTransit(scene, kit) {
       128,
       30,
     );
+    const callPanel = kit.display(
+      platform,
+      -11.72,
+      -4.37,
+      floor + 1.46,
+      0.24,
+      0.52,
+      0,
+      64,
+    );
+    callPanel.mesh.rotation.z = 0;
+    callPanel.ctx.fillStyle = "#26383d";
+    callPanel.ctx.fillRect(0, 0, 64, 128);
+    callPanel.ctx.fillStyle = "#ffc345";
+    callPanel.ctx.font = "bold 14px sans-serif";
+    callPanel.ctx.textAlign = "center";
+    callPanel.ctx.fillText("呼叫", 32, 24);
+    callPanel.ctx.fillStyle = "#e7f8d7";
+    callPanel.ctx.fillRect(19, 59, 26, 26);
+    callPanel.ctx.fillStyle = "#26383d";
+    callPanel.ctx.font = "bold 18px sans-serif";
+    callPanel.ctx.fillText(floor > 0 ? "↓" : "↑", 32, 78);
+    const ridePanel = kit.display(
+      platform,
+      -12.23,
+      -2.85,
+      floor + 1.42,
+      0.22,
+      0.48,
+      0,
+      64,
+    );
+    ridePanel.mesh.rotation.z = 0;
+    ridePanel.ctx.fillStyle = "#26383d";
+    ridePanel.ctx.fillRect(0, 0, 64, 128);
+    ridePanel.ctx.fillStyle = "#e7f8d7";
+    ridePanel.ctx.font = "bold 14px sans-serif";
+    ridePanel.ctx.textAlign = "center";
+    ridePanel.ctx.fillText("上/下", 32, 22);
+    for (const [n, label] of [
+      [2, "↑"],
+      [1, "↓"],
+    ]) {
+      ridePanel.ctx.fillStyle = n === 2 ? "#ffc345" : "#e7f8d7";
+      ridePanel.ctx.fillRect(21, 41 + n * 22, 22, 22);
+      ridePanel.ctx.fillStyle = "#26383d";
+      ridePanel.ctx.fillText(label, 32, 57 + n * 22);
+    }
     for (const sign of [-1, 1]) {
       const leaf = kit.single(
         platform,
@@ -13396,11 +13807,20 @@ function buildTransit(scene, kit) {
     const id = trip?.id,
       down = trip?.from === "platform",
       lift = id === "elevator",
+      stairs = id === "stairs",
       gate = id === "tapCard";
     const u = trip
       ? clamp(
           (t.clock - trip.start) /
-            (reducedMotion.matches ? 0.65 : gate ? 2 : lift ? 3.5 : 5),
+            (reducedMotion.matches
+              ? 0.65
+              : gate
+                ? 2
+                : lift
+                  ? 3.5
+                  : stairs
+                    ? 7
+                    : 5),
           0,
           1,
         )
@@ -13408,12 +13828,15 @@ function buildTransit(scene, kit) {
     const open = clamp(Math.min(u, 1 - u) * 5, 0, 1);
     for (const [sign, flap] of flaps)
       flap.position.y = -5.55 + sign * (0.3 + (gate ? 0.53 * open : 0));
+    // Open before crossing the threshold, and close before changing levels.
+    const phase = Math.min(u, 1 - u);
+    const liftOpen = lift
+      ? clamp(Math.min(phase, 0.42 - phase) / 0.1, 0, 1)
+      : 0;
     for (const [sign, leaf] of lifts)
-      leaf.position.x =
-        -12.5 +
-        sign * (0.35 + (lift ? 0.58 * Math.abs(Math.sin(u * 2 * Math.PI)) : 0));
-    escalator.visible = t.onPlatform;
-    if (t.onPlatform)
+      leaf.position.x = -12.5 + sign * (0.35 + 0.55 * liftOpen);
+    escalator.visible = t.onPlatform && id !== "stairs";
+    if (t.onPlatform && id !== "stairs")
       treads.forEach((tread, i) => {
         const s = (i + (((down ? u : 1 - u) * 22) % 1)) / 22;
         tread.position.set(-20.84 + 7 * s, -5.5, 1.49 - 3.77 * s);
@@ -13430,13 +13853,14 @@ function buildTransit(scene, kit) {
         return { place: "concourse", pose: [x, -5.55, sign > 0 ? Math.PI : 0] };
     } else if (lift) {
       const z = p < 0.5 ? 3.1 : -0.64;
-      const y = -5.87 + 1.27 * Math.sin(Math.PI * u);
+      const walk = clamp((phase - 0.1) / 0.22, 0, 1);
+      const y = -5.87 + 2.16 * walk * walk * (3 - 2 * walk);
       camera.position.set(-12.5 + delta, y, z);
-      camera.lookAt(vec(-12.5 + delta, -4.13, z - 0.15));
+      camera.lookAt(vec(-12.5 + delta, -2.84, z - 0.13));
       if (u === 1)
         return {
           place: down ? "concourse" : "platform",
-          pose: [-12.5, -5.87, Math.PI],
+          pose: [-12.5, -5.87, Math.PI / 2],
         };
     } else {
       const x = -21.45 + 7.95 * p;
@@ -13725,6 +14149,83 @@ function drawCabinRoute(bank, station, direction, wraps) {
   map.needsUpdate = true;
 }
 
+function clockText(hours) {
+  const total = Math.max(0, Math.round(hours * 3600)) % 86400;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function drawCabinPids(bank, train, station, title, info) {
+  // Only the safety notice scrolls. Distance and door warnings must remain
+  // legible immediately, even when the distance changes every few frames.
+  const frame = Math.floor(train.clock * 15);
+  const arrival = station.arrived
+    ? train.service?.entry?.scheduled ??
+      (train.result?.index === station.index ? train.result.scheduled : null)
+    : train.scheduledArrival;
+  const key = [
+    frame,
+    station.index,
+    train.direction,
+    train.scenario,
+    title,
+    info,
+    train.startHour,
+    train.firstDeparture,
+    arrival,
+  ].join("|");
+  if (key === bank.pidsKey) return;
+  bank.pidsKey = key;
+  const { ctx, map } = bank.led,
+    { width: w, height: h } = ctx.canvas;
+  const neighbor = (i) =>
+    train.scenario === "free" ? stopName(i) : (routeStops[i] ?? "—");
+  ctx.fillStyle = "#061918";
+  ctx.fillRect(0, 0, w, h);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.font = "bold 23px monospace";
+  ctx.fillStyle = "#8db6ad";
+  ctx.fillText("前一站", w * 0.18, 14);
+  ctx.fillText(title, w * 0.5, 14);
+  ctx.fillText("後一站", w * 0.82, 14);
+  ctx.font = "bold 31px monospace";
+  ctx.fillStyle = "#ffcf68";
+  ctx.fillText(neighbor(station.index - train.direction), w * 0.18, 42);
+  ctx.fillStyle = station.arrived ? "#61e094" : "#ffcf68";
+  ctx.fillText(station.name, w * 0.5, 42);
+  ctx.fillStyle = "#ffcf68";
+  ctx.fillText(neighbor(station.index + train.direction), w * 0.82, 42);
+
+  const departure = train.firstDeparture ?? train.clock;
+  const startHour = train.startHour ?? 16.5;
+  const scheduled =
+    arrival == null
+      ? "模擬時刻 " + clockText(startHour + (train.clock - departure) / 3600)
+      : "預定到站 " + clockText(startHour + (arrival - departure) / 3600);
+  ctx.font = "bold 24px monospace";
+  ctx.fillText(info, w * 0.13, h - 13, w * 0.24);
+  ctx.fillText(scheduled, w * 0.87, h - 13, w * 0.24);
+
+  // Use the same simulation time for both sides. Pausing the journey stops
+  // the marquee and avoids uploading duplicate textures to the renderer.
+  const marquee = "須知：請勿倚靠車門、上下車時注意月台間隙、請留意列車動態　｜　";
+  const textWidth = ctx.measureText(marquee).width;
+  const offset = ((frame / 15) * 55) % textWidth;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(w * 0.26, h - 27, w * 0.48, 27);
+  ctx.clip();
+  ctx.fillStyle = "#61e094";
+  ctx.textAlign = "left";
+  for (let x = w * 0.26 - offset; x < w * 0.74; x += textWidth)
+    ctx.fillText(marquee, x, h - 13);
+  ctx.restore();
+  map.needsUpdate = true;
+}
+
 // A plug door first moves clear of the weather seals, then slides along the
 // OUTSIDE of the saloon. All panels, seals, decals and glass travel together.
 function passengerDoors(scene, kit, glass) {
@@ -13799,7 +14300,7 @@ function passengerDoors(scene, kit, glass) {
       strip: cabinPanel(1.426, 0.176, 1536),
       led: cabinPanel(1.38, 0.116, 1024),
       indicator: new THREE.MeshBasicMaterial(),
-      lastLabel: "",
+      pidsKey: "",
     };
     banks.push(bank);
     // One bank of instances per travel direction, common to both cars.
@@ -13902,9 +14403,6 @@ function passengerDoors(scene, kit, glass) {
         info = Math.ceil(station.remaining / 10) * 10 + " m   " + info;
       else if (station.arrived && !train.service && train.doorsLocked)
         info = train.finished ? "行程結束" : "車門已鎖";
-      const label = title + station.name + info;
-      if (label === bank.lastLabel) continue;
-      bank.lastLabel = label;
       bank.indicator.color.set(
         jammed || (active && train.doorWarning > 0)
           ? 0xff3018
@@ -13914,26 +14412,7 @@ function passengerDoors(scene, kit, glass) {
               ? 0x66f89c
               : 0x846341,
       );
-      const { ctx, map } = bank.led,
-        { width: w, height: h } = ctx.canvas;
-      ctx.fillStyle = "#061918";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = station.arrived ? "#61e094" : "#ffcd61";
-      ctx.font = "bold 50px monospace";
-      ctx.textBaseline = "middle";
-      ctx.fillText(title, 28, h / 2, 200);
-      ctx.font = "bold 64px monospace";
-      ctx.fillText(station.name, 262, h / 2, 255);
-      ctx.fillStyle =
-        moving || jammed || train.doorWarning > 0 ? "#ff8961" : "#ffcf68";
-      ctx.font = "bold 48px monospace";
-      ctx.textAlign = "right";
-      ctx.fillText(info, w - 71, h / 2, 410);
-      ctx.textAlign = "left";
-      ctx.beginPath();
-      ctx.arc(w - 41, h / 2, 10, 0, 2 * Math.PI);
-      ctx.fill();
-      map.needsUpdate = true;
+      drawCabinPids(bank, train, station, title, info);
     }
   }
   return { update, bank: (side) => banks[side < 0 ? 0 : 1] };
@@ -15973,6 +16452,7 @@ function journeyControls({
   arm,
   switchView,
   transfer,
+  setPlatformLayout,
   request,
   look,
   qualityChanged,
@@ -15993,6 +16473,7 @@ function journeyControls({
     "showFps",
     "performance",
     "effects",
+    "platformLayout",
   ];
   let mode = "free",
     savedCount = 0,
@@ -16415,8 +16896,22 @@ function journeyControls({
     repair: "reset",
   }))
     $(id).onclick = () => action(command);
-  for (const id of ["elevator", "escalator", "tapCard"])
+  for (const id of [
+    "stairs",
+    "elevatorCall",
+    "elevatorRide",
+    "escalator",
+    "tapCard",
+  ])
     $(id).onclick = () => transfer(id);
+  const platformLayout = $("platformLayout");
+  const requestedLayout = new URLSearchParams(location.search).get("platform");
+  if ([...platformLayout.options].some((o) => o.value === requestedLayout))
+    platformLayout.value = requestedLayout;
+  platformLayout.onchange = () => {
+    setPlatformLayout(platformLayout.value);
+    $("cv").focus({ preventScroll: true });
+  };
   function begin(t, o) {
     quiet();
     savedCount = frames = lastFrame = previousClock = 0;
@@ -16491,6 +16986,7 @@ function journeyControls({
     $("controller").hidden = (!remote && !monitor) || t.paused;
     $("controller").classList.toggle("monitor", monitor);
     $("stationTools").hidden = !t.onPlatform || busy || t.paused;
+    $("ticketMachine").hidden = place !== "concourse";
     $("tapCard").hidden = place !== "concourse";
     const phase = t.service?.phase;
     if (t.served) coach = false;
@@ -16836,6 +17332,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     lastRoute = "",
     lastControls = "",
     lastAnnouncement = "";
+  let passengerPosture = "stand",
+    elevatorCalled = false;
   const deskX = carOffset + 6.78;
   const positions = {
     A: -deskX,
@@ -16876,6 +17374,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     active: () => train,
     switchView,
     request,
+    setPlatformLayout(layout) {
+      scene.userData.setPlatformLayout(layout);
+      lastShadow = "";
+      request();
+    },
     pause() {
       train.paused = true;
       suspend();
@@ -16911,6 +17414,19 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     },
     transfer(id) {
       if (!train.onPlatform || transfer || train.paused) return;
+      if (id === "elevatorCall") {
+        elevatorCalled = true;
+        refresh();
+        sound.enable();
+        sound.signal("door", 0.55);
+        feedback("電梯已呼叫，請按「" + $("elevatorRide").textContent + "」");
+        request();
+        return;
+      }
+      if (id === "elevatorRide" && !elevatorCalled) {
+        return;
+      }
+      if (id === "elevatorRide") id = "elevator";
       clearInput();
       transfer = {
         id,
@@ -16925,8 +17441,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           ? "驗票通過"
           : id === "elevator"
             ? "電梯運行中"
-            : "搭乘電扶梯",
+            : id === "stairs"
+              ? "沿樓梯前往" + (location === "platform" ? "穿堂層" : "月台")
+              : "搭乘電扶梯",
       );
+      elevatorCalled = false;
       request();
     },
     look(dx, dy) {
@@ -16943,6 +17462,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function enter(start = "salonA", options) {
     clearInput();
     transfer = null;
+    passengerPosture = "stand";
+    elevatorCalled = false;
     lastCab = lastSaloon = null;
     lastBell = 0;
     train = newJourney(
@@ -16971,6 +17492,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (!desks) {
       const kit = sceneryKit(request);
       positionTrack = buildRoute(scene, kit, blocks, uniforms);
+      scene.userData.setPlatformLayout($("platformLayout").value);
       transit = buildTransit(scene, kit);
       const startIndex = scene.children.length;
       desks = buildCabins(scene, kit, blocks, uniforms);
@@ -17051,6 +17573,112 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
     request();
   }
+  const ticketDialog = $("ticketVending"),
+    ticketForm = $("ticketPurchase"),
+    ticketDestination = $("ticketDestination"),
+    ticketQuantity = $("ticketQuantity"),
+    ticketPayment = $("ticketPayment"),
+    ticketStatus = $("ticketStatus"),
+    coinInserted = $("coinInserted"),
+    purchaseTicket = $("purchaseTicket");
+  let insertedCoins = 0;
+  if (!ticketDestination.options.length) {
+    routeStops.forEach((name, index) => {
+      ticketDestination.add(new Option(name, String(index)));
+    });
+  }
+  function ticketFare() {
+    const stops = Math.abs(+ticketDestination.value - train.station.index);
+    return (25 + (stops - 1) * 2) * ticketQuantity.valueAsNumber;
+  }
+  function updateTicketFare() {
+    ticketStatus.textContent = "";
+    $("ticketFare").textContent = ticketQuantity.validity.valid
+      ? "NT$ " + ticketFare()
+      : "請輸入 1 至 8 張";
+    updateCoinPayment();
+  }
+  function updateCoinPayment() {
+    const card = ticketPayment.value === "card";
+    $("coinPanel").hidden = card;
+    coinInserted.textContent = "NT$ " + insertedCoins;
+    purchaseTicket.disabled =
+      !ticketQuantity.validity.valid || (!card && insertedCoins < ticketFare());
+  }
+  document.querySelectorAll("[data-coin]").forEach((button) => {
+    button.onclick = () => {
+      insertedCoins += +button.dataset.coin;
+      ticketStatus.textContent = "";
+      coinInserted.classList.remove("coinAccepted");
+      void coinInserted.offsetWidth;
+      coinInserted.classList.add("coinAccepted");
+      sound.enable();
+      sound.click(0.8);
+      updateCoinPayment();
+    };
+  });
+  ticketDestination.onchange = updateTicketFare;
+  ticketQuantity.oninput = updateTicketFare;
+  ticketPayment.onchange = updateTicketFare;
+  function openTicketMachine() {
+    if (
+      ticketDialog.open ||
+      transfer ||
+      train.paused ||
+      location !== "concourse"
+    )
+      return;
+    clearInput();
+    sound.silence();
+    ops.quiet();
+    ticketForm.reset();
+    const origin = train.station.index;
+    for (const option of ticketDestination.options)
+      option.disabled = +option.value === origin;
+    ticketDestination.value = String(
+      origin === routeStops.length - 1 ? origin - 1 : origin + 1,
+    );
+    insertedCoins = 0;
+    updateTicketFare();
+    ticketDialog.showModal();
+  }
+  $("ticketMachine").onclick = openTicketMachine;
+  $("cancelTicket").onclick = () => ticketDialog.close();
+  ticketDialog.onclose = () => {
+    previous = 0;
+    canvas.focus({ preventScroll: true });
+    request();
+  };
+  ticketForm.onsubmit = (event) => {
+    event.preventDefault();
+    if (!ticketForm.reportValidity()) return;
+    if (ticketPayment.value === "cash" && insertedCoins < ticketFare()) {
+      ticketStatus.textContent =
+        "金額不足，還需投入 NT$ " + (ticketFare() - insertedCoins);
+      return;
+    }
+    const quantity = +ticketQuantity.value,
+      fare = ticketFare(),
+      destination = routeStops[+ticketDestination.value],
+      payment = ticketPayment.value === "cash" ? "現金" : "悠遊卡／信用卡";
+    ticketStatus.textContent =
+      "模擬出票 " +
+      quantity +
+      " 張至 " +
+      destination +
+      "，應付 NT$ " +
+      fare +
+      "（" +
+      payment +
+      "）。" +
+      (ticketPayment.value === "cash"
+        ? "找零 NT$ " + (insertedCoins - fare) + "。"
+        : "");
+    insertedCoins = 0;
+    updateCoinPayment();
+    sound.enable();
+    sound.signal("door", 0.55);
+  };
   function go(id, quick = false) {
     if (transfer) return false;
     const guest = train.scenario === "passenger";
@@ -17074,6 +17702,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       lastSaloon = { foot, lateral, yaw, pitch };
     }
     clearInput(false);
+    elevatorCalled = false;
+    if (stationPositions[id]) passengerPosture = "stand";
     location = id;
     train.onPlatform = !!stationPositions[id];
     train.inDoorway = false;
@@ -17113,6 +17743,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   }
   function walk(forward, right = 0) {
     if (transfer || train.paused) return;
+    passengerPosture = "stand";
     const dx = -forward * Math.cos(yaw) + right * Math.sin(yaw);
     const dy = forward * Math.sin(yaw) + right * Math.cos(yaw);
     if (location === "concourse") {
@@ -17144,6 +17775,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     lateral = step.y;
     if (train.inDoorway && !step.inDoorway) $("feedback").hidden = true;
     train.inDoorway = step.inDoorway;
+    if (!step.platform) elevatorCalled = false;
     train.onPlatform = step.platform;
     location = step.platform
       ? "platform"
@@ -17386,6 +18018,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       ready = train.ready;
     const state = [
       !!transfer,
+      passengerPosture,
+      elevatorCalled,
       train.paused,
       train.scenario,
       train.service?.phase,
@@ -17429,6 +18063,18 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           (train.moving && option.value !== drivingEnd(train)));
     $("desk").hidden = guest && !train.onPlatform;
     $("walk").hidden = !!c || !!transfer;
+    $("elevatorRide").textContent =
+      location === "concourse" ? "上電梯" : "下電梯";
+    $("elevatorRide").disabled = !elevatorCalled;
+    $("elevatorCall").disabled = elevatorCalled;
+    $("passengerActions").hidden =
+      !guest || !!c || !!transfer || train.onPlatform;
+    for (const [id, posture] of [
+      ["passengerSit", "sit"],
+      ["passengerStand", "stand"],
+      ["passengerStrap", "strap"],
+    ])
+      $(id).setAttribute("aria-pressed", String(passengerPosture === posture));
     const stationReady = !!train.station.arrived && !train.moving;
     const passenger = !c;
     $("stationDoor").hidden =
@@ -17535,6 +18181,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (
       !dialog.open ||
       document.hidden ||
+      ticketDialog.open ||
       $("instructions").open ||
       $("journeys").open
     )
@@ -17606,7 +18253,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         ? stationPositions.platform[2]
         : location === "concourse"
           ? stationPositions.concourse[2]
-          : 3.1,
+          : passengerPosture === "sit"
+            ? 2.42
+            : passengerPosture === "strap"
+              ? 2.98
+              : 3.1,
     );
     let roll = 0;
     if (inCab()) {
@@ -17790,6 +18441,23 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     target.style.top = p.y + "px";
   }
   function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left,
+      y = e.clientY - r.top;
+    ray.setFromCamera(
+      { x: (x * 2) / r.width - 1, y: 1 - (y * 2) / r.height },
+      camera,
+    );
+    if (
+      location === "concourse" &&
+      !train.paused &&
+      !transfer &&
+      ray.intersectObjects(
+        scene.userData.platform?.userData.ticketMachines || [],
+        false,
+      ).length
+    )
+      return "ticketMachine";
     if (
       !inCab() ||
       !train.end ||
@@ -17798,13 +18466,6 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       train.paused
     )
       return null;
-    const r = canvas.getBoundingClientRect();
-    const x = e.clientX - r.left,
-      y = e.clientY - r.top;
-    ray.setFromCamera(
-      { x: (x * 2) / r.width - 1, y: 1 - (y * 2) / r.height },
-      camera,
-    );
     const c = train.cab;
     const usable = (id) =>
       id === "key"
@@ -17864,6 +18525,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     $("target").hidden = true;
   };
   const controlTips = {
+    ticketMachine: "自動售票機｜點按模擬購票",
     key: "駕駛鑰匙｜點按或向右轉動",
     lid: "主控台蓋板｜點按或向上掀開",
     lever: "主控桿｜前推牽引，後拉制動",
@@ -17886,7 +18548,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   };
   function move(e) {
     if (!drag) {
-      if (e.target === canvas && train.end && e.pointerType === "mouse") {
+      if (
+        e.target === canvas &&
+        (train.end || location === "concourse") &&
+        e.pointerType === "mouse"
+      ) {
         const id = pick(e);
         const tip = controlTips[id] || "";
         if (canvas.title !== tip) canvas.title = tip;
@@ -17916,7 +18582,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         0,
         1,
       );
-    } else if (!drag.id) {
+    } else if (!drag.id || drag.id === "ticketMachine") {
       yaw = drag.yaw - dx * 0.005;
       pitch = clamp(drag.pitch + dy * 0.005, -1.4, 1.4);
     }
@@ -17945,6 +18611,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         moved ? (c.open ? c.angle > 0.73 : c.angle > 0.27) : !c.open,
       );
       sound.click(1);
+    } else if (id === "ticketMachine" && !moved) {
+      openTicketMachine();
     } else if (id && !moved) {
       activateControl(id);
     } else if (!id && !moved && (view === "front" || view === "outside"))
@@ -18020,6 +18688,23 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     yaw += Math.PI;
     request();
   };
+  for (const [id, posture] of [
+    ["passengerSit", "sit"],
+    ["passengerStand", "stand"],
+    ["passengerStrap", "strap"],
+  ])
+    $(id).onclick = () => {
+      passengerPosture = posture;
+      feedback(
+        posture === "sit"
+          ? "旅客動作：坐下"
+          : posture === "strap"
+            ? "旅客動作：握住車廂手拉環"
+            : "旅客動作：站著",
+      );
+      refresh();
+      request();
+    };
   $("desk").onclick = () => {
     go(
       stationPositions[location]
