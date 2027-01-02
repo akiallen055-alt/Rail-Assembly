@@ -1,19 +1,34 @@
 // Use the registration scope, not the host root: GitHub project pages can
 // share their origin with unrelated sites and other copies of this viewer.
 const scope = self.registration.scope;
-const release = "build-3b6002b70115b4c5";
+const release = "build-407ea4a336069617";
 const prefix = "rail-assembly:" + scope + ":";
 const cacheName = prefix + release;
 const index = new URL("index.html", scope).href;
 const standalone = new URL("Rail_Assembly_3D.html", scope).href;
 const icons = ["manifest.webmanifest", "rail-192.png", "rail-512.png"];
 
+async function fetchShell() {
+  // Revalidate the page the player has already downloaded first. A dropped
+  // connection can fail while reading the body, long after the HTTP 200.
+  for (const url of [scope, index, scope + "?install=" + release]) {
+    try {
+      const response = await fetch(url, { cache: "no-cache" });
+      if (!response.ok) continue;
+      const html = await response.clone().text();
+      if (!html.includes("</html>")) continue;
+      return { response, head: html.split("</head>", 1)[0] };
+    } catch {
+      // Try the next same-site entry. Never install a partial HTML shell.
+    }
+  }
+  throw new Error("Could not cache the complete rail viewer");
+}
+
 async function installShell() {
-  const response = await fetch(index, { cache: "reload" });
-  if (!response.ok) throw new Error("Could not cache the rail viewer");
+  const { response, head } = await fetchShell();
   // The development entry has local scripts/styles. The Pages entry already
   // embeds them, so an unconditional list of assets would break installation.
-  const head = (await response.clone().text()).split("</head>", 1)[0];
   const files = new Set(icons);
   for (const [, path] of head.matchAll(
     /<(?:script|link)\b[^>]*\b(?:src|href)=["']\.\/(assets\/[^"']+)["']/gi,
@@ -51,8 +66,17 @@ async function networkFirst(request, key) {
     // Offline and transient server failures both fall back to the last good copy.
   }
   if (response?.ok) {
-    // A storage quota failure must not turn a successful online fetch into an error.
-    await cache.put(key, response.clone()).catch(() => {});
+    try {
+      await cache.put(key, response.clone());
+    } catch (error) {
+      // Cache.put reads the entire stream. If the transfer broke, don't
+      // replace the working page with the damaged response. A quota failure
+      // alone should not hide a valid online update.
+      if (error.name !== "QuotaExceededError") {
+        const previous = await cache.match(key);
+        if (previous) return previous;
+      }
+    }
     return response;
   }
   if (response && response.status < 500) return response;
