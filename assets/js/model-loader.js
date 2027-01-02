@@ -1,6 +1,6 @@
 class ModelDownloadError extends Error {}
 
-// Only the hosted build splits the compressed geometry. Keep the parts in
+// Only the hosted build splits the compressed model. Keep the parts in
 // document order even when a slower part has to be downloaded again.
 async function loadGeometryParts() {
   const links = [...document.querySelectorAll("link[data-rail-part]")];
@@ -8,7 +8,7 @@ async function loadGeometryParts() {
   let complete = 0;
   return Promise.all(
     links.map(async (link) => {
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt < 5; attempt++) {
         const url = new URL(link.href);
         if (attempt) url.searchParams.set("retry", attempt);
         const controller = new AbortController();
@@ -26,33 +26,46 @@ async function loadGeometryParts() {
           status.textContent = "正在載入雙節列車… " + complete + " / " + links.length;
           return data;
         } catch (error) {
-          if (attempt === 3)
+          if (attempt === 4)
             throw new ModelDownloadError("模型下載中斷，請檢查網路並重新整理。", {
               cause: error,
             });
         } finally {
           clearTimeout(timeout);
         }
-        await new Promise((resolve) => setTimeout(resolve, 350 * 2 ** attempt));
+        // Stagger retries so a dropped connection does not restart every
+        // parallel transfer at the same instant.
+        await new Promise((resolve) =>
+          setTimeout(resolve, 350 * 2 ** attempt + Math.random() * 400),
+        );
       }
     }),
   );
 }
 
+function unpackRailData(parts) {
+  const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream);
+}
+
 // 本機與離線單檔保留內嵌模型，直接以 file:// 開啟也不需要發出網路請求。
+async function railModelSources() {
+  if (typeof MODEL_GZ === "string") return [MODEL_GZ, MODEL_AO, MODEL_ENV];
+  const parts = await loadGeometryParts();
+  const split = MODEL_GZ.geometryParts;
+  const look = await unpackRailData(parts.slice(split)).json();
+  Object.assign(ROUTE_TEXTURES, look.textures);
+  return [parts.slice(0, split), look.ao, look.env];
+}
+
 async function loadRailModel() {
   async function decompress(encoded) {
-    let parts;
-    if (encoded === null) {
-      parts = await loadGeometryParts();
-    } else {
-      const bytes = Uint8Array.fromBase64
-        ? Uint8Array.fromBase64(encoded)
-        : Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
-      parts = [bytes];
-    }
-    const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream("gzip"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    if (Array.isArray(encoded))
+      return new Uint8Array(await unpackRailData(encoded).arrayBuffer());
+    const bytes = Uint8Array.fromBase64
+      ? Uint8Array.fromBase64(encoded)
+      : Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+    return new Uint8Array(await unpackRailData([bytes]).arrayBuffer());
   }
 
   function decodeGeometry(bytes, occlusion) {
@@ -165,10 +178,7 @@ async function loadRailModel() {
     return atlas;
   }
 
-  const [geometry, occlusion, environment] = await Promise.all([
-    decompress(MODEL_GZ),
-    decompress(MODEL_AO),
-    decompress(MODEL_ENV),
-  ]);
+  const sources = await railModelSources();
+  const [geometry, occlusion, environment] = await Promise.all(sources.map(decompress));
   return { blocks: decodeGeometry(geometry, occlusion), atlas: createAtlas(environment) };
 }
