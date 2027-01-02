@@ -911,8 +911,8 @@ const MODEL_INFO = {
       {
         name: "A 側車頭下部噴漆區",
         p: 3,
-        d: [0, -1.039, -0.37],
         paintOnly: true,
+        paintedOn: 2,
       },
       {
         name: "B 側側面飾板",
@@ -922,8 +922,8 @@ const MODEL_INFO = {
       {
         name: "B 側車頭下部噴漆區",
         p: 5,
-        d: [0, 1.039, -0.37],
         paintOnly: true,
+        paintedOn: 4,
       },
       {
         name: "前端橫格柵",
@@ -1355,8 +1355,8 @@ const MODEL_INFO = {
       {
         name: "左扇綠色飾條",
         p: 4,
-        d: [-1.622, -0.16, 0.012],
         paintOnly: true,
+        paintedOn: 3,
       },
       {
         name: "左扇下緣壓條",
@@ -1396,8 +1396,8 @@ const MODEL_INFO = {
       {
         name: "右扇綠色飾條",
         p: 12,
-        d: [1.622, -0.16, 0.012],
         paintOnly: true,
+        paintedOn: 11,
       },
       {
         name: "右扇下緣壓條",
@@ -1448,7 +1448,8 @@ const MODEL_INFO = {
       {
         name: "左扇綠色飾條",
         p: 4,
-        d: [-1.622, -0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 3,
       },
       {
         name: "左扇下緣壓條",
@@ -1488,7 +1489,8 @@ const MODEL_INFO = {
       {
         name: "右扇綠色飾條",
         p: 12,
-        d: [1.622, -0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 11,
       },
       {
         name: "右扇下緣壓條",
@@ -1539,7 +1541,8 @@ const MODEL_INFO = {
       {
         name: "左扇綠色飾條",
         p: 4,
-        d: [-1.622, -0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 3,
       },
       {
         name: "左扇下緣壓條",
@@ -1579,7 +1582,8 @@ const MODEL_INFO = {
       {
         name: "右扇綠色飾條",
         p: 12,
-        d: [1.622, -0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 11,
       },
       {
         name: "右扇下緣壓條",
@@ -1630,7 +1634,8 @@ const MODEL_INFO = {
       {
         name: "左扇綠色飾條",
         p: 4,
-        d: [-1.622, 0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 3,
       },
       {
         name: "左扇下緣壓條",
@@ -1670,7 +1675,8 @@ const MODEL_INFO = {
       {
         name: "右扇綠色飾條",
         p: 12,
-        d: [1.622, 0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 11,
       },
       {
         name: "右扇下緣壓條",
@@ -1721,7 +1727,8 @@ const MODEL_INFO = {
       {
         name: "左扇綠色飾條",
         p: 4,
-        d: [-1.622, 0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 3,
       },
       {
         name: "左扇下緣壓條",
@@ -1761,7 +1768,8 @@ const MODEL_INFO = {
       {
         name: "右扇綠色飾條",
         p: 12,
-        d: [1.622, 0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 11,
       },
       {
         name: "右扇下緣壓條",
@@ -1812,7 +1820,8 @@ const MODEL_INFO = {
       {
         name: "左扇綠色飾條",
         p: 4,
-        d: [-1.622, 0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 3,
       },
       {
         name: "左扇下緣壓條",
@@ -1852,7 +1861,8 @@ const MODEL_INFO = {
       {
         name: "右扇綠色飾條",
         p: 12,
-        d: [1.622, 0.16, 0.012],
+        paintOnly: true,
+        paintedOn: 11,
       },
       {
         name: "右扇下緣壓條",

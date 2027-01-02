@@ -260,8 +260,13 @@ async function startViewer() {
             0.075 * n,
           );
         }
-        if (info.paintOnly) delta = vec();
-        if (!level && integratedBodyGroups.has(id)) delta = vec();
+        // At assembly level the first mesh's child flags do not describe
+        // the whole group. At component level the IDs start over at each group.
+        const paintOnly = Boolean(
+          info.paintOnly || (level && child?.paintOnly),
+        );
+        const integratedBody = !level && integratedBodyGroups.has(id);
+        if (paintOnly || integratedBody) delta = vec();
         if (!geometries.has(id)) geometries.set(id, railGeometry(set));
         const geometry = geometries.get(id),
           mesh = new THREE.Mesh(geometry, railMaterial(uniforms));
@@ -284,8 +289,10 @@ async function startViewer() {
           set,
           hidden: false,
           structure: level ? structureNotes[group] : structureNotes[id],
-          paintOnly: Boolean(info.paintOnly || child?.paintOnly),
-          integratedBody: integratedBodyGroups.has(id),
+          paintOnly,
+          integratedBody,
+          movable: !paintOnly && !integratedBody,
+          coatings: [],
           embeddedIn: info.embeddedIn,
           merged: Boolean(info.merged),
           interCar: Boolean(info.interCar),
@@ -295,6 +302,20 @@ async function startViewer() {
         entries.push(e);
       }
     }
+    // Retain selectable, labelled paint regions but give them no independent
+    // travel. A component view contains only one car, so local IDs are unique.
+    if (level === 1) {
+      const byPart = new Map(entries.map((e) => [e.id, e]));
+      for (const { p, paintedOn } of catalog[group].parts) {
+        if (paintedOn == null) continue;
+        const panel = byPart.get(paintedOn),
+          coating = byPart.get(p);
+        if (!panel || !coating) continue;
+        coating.delta = panel.delta;
+        panel.coatings.push(coating);
+      }
+    }
+    $("play").disabled = $("slider").disabled = !entries.some((e) => e.movable);
     $("quick").value = level ? group : "";
     $("back").hidden = !level;
     document
@@ -480,8 +501,8 @@ async function startViewer() {
             ? "內嵌於 " + number(e.embeddedIn) + " 結構內： " + e.structure
             : e.structure
       : "選取零件後顯示與實際機械構造、裝配順序及相鄰構件的關係";
-    for (const id of ["detail", "pull", "home", "isolate", "focus"])
-      $(id).disabled = !e;
+    $("isolate").disabled = $("focus").disabled = !e;
+    $("pull").disabled = $("home").disabled = !e?.movable;
     $("detail").disabled = !e || level === 2 || e.set.length < 2 || e.paintOnly;
     $("detail").textContent = level ? "檢視網格" : "拆看子件";
     $("isolate").textContent = isolated ? "結束單看" : "單獨檢視";
@@ -570,11 +591,14 @@ async function startViewer() {
     const hit = entries.find(
       (a) =>
         a !== e &&
+        !e.coatings.includes(a) &&
         a.mesh.visible &&
         box.intersectsBox(bounds(a)) &&
         !bounds(e, true).intersectsBox(bounds(a, true)),
     );
     if (hit && locked && prior) e.mesh.position.copy(prior);
+    for (const coating of e.coatings)
+      coating.mesh.position.copy(e.mesh.position);
     message(
       hit
         ? (locked && prior ? "已阻擋" : "外框交疊") + " · " + hit.code
@@ -583,6 +607,15 @@ async function startViewer() {
           : "已復位",
       !!hit,
     );
+  }
+  function allowMove(e) {
+    if (e.movable) return true;
+    message(
+      e.paintOnly
+        ? "塗裝固定於外板，無法單獨移動"
+        : "側牆與下部分色相連，請拆看子件",
+    );
+    return false;
   }
   function setTool(id) {
     tool = id;
@@ -670,7 +703,7 @@ async function startViewer() {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
     if (pointers.size === 2) {
-      if (drag?.piece && drag.moved) $("undo").click();
+      if (drag?.piece?.movable && drag.moved) $("undo").click();
       drag = { pair: pair(), width, target: target.clone() };
       return;
     }
@@ -712,8 +745,10 @@ async function startViewer() {
       const a = drag.piece;
       if (!drag.moved) {
         select(a);
-        save();
+        if (allowMove(a)) save();
+        drag.moved = true;
       }
+      if (!a.movable) return;
       const old = a.mesh.position.clone();
       a.mesh.position
         .copy(drag.start)
@@ -745,7 +780,10 @@ async function startViewer() {
           !drag.force
         ) {
           const item = hit(e);
+          const exitSingleView = !item && isolated;
+          if (exitSingleView) isolated = null;
           select(item);
+          if (exitSingleView) fit();
           if (item && !item.row.hidden)
             item.row.scrollIntoView({ block: "nearest" });
         }
@@ -788,6 +826,7 @@ async function startViewer() {
         el = clamp(el + y * k * 0.007, -1.5707, 1.5707);
         draw();
       } else if (tool === "tool" && selected) {
+        if (!allowMove(selected)) return;
         if (!e.repeat) save();
         const p = selected.mesh.position;
         const old = p.clone();
@@ -881,11 +920,13 @@ async function startViewer() {
     cancel();
     const last = history.pop();
     if (!last) return;
+    const reframe = progress !== last.progress;
     entries.forEach((e, i) => e.mesh.position.copy(last.positions[i]));
     progress = last.progress;
     update();
     message("");
-    draw();
+    if (reframe) fit();
+    else draw();
   };
   $("home").onclick = () => {
     save();

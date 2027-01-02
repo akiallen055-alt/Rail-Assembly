@@ -128,6 +128,79 @@ function grainMap(repeats, contrast, flecks) {
   return map;
 }
 
+// Station-local metres. Rendering and walking must use the same footprints,
+// particularly the two canopy columns that move behind the stair opening.
+const platformColumns = Array.from({ length: 13 }, (_, i) => {
+  const x = 5 * i - 30;
+  return { x, y: x === -20 || x === -15 ? -6.37 : -5, width: 0.24, depth: 0.3 };
+});
+const platformSigns = [-25, -10, 10, 25].map((x) => ({
+  x,
+  y: -4.8,
+  z: 3.45,
+  width: 3.3,
+  height: 0.79,
+}));
+const platformStairs = { left: -21, right: -14, back: -6.15, front: -3.75 };
+const platformBenches = [-7.5, 7.5, 17.5];
+const platformObstacles = [
+  platformStairs,
+  ...[
+    ...platformColumns,
+    ...platformSigns,
+    ...platformBenches.map((x) => ({ x, y: -4.53, width: 2.8, depth: 0.64 })),
+  ].map(({ x, y, width, depth = 0 }) => ({
+    left: x - width / 2,
+    right: x + width / 2,
+    back: y - depth / 2,
+    front: y + depth / 2,
+  })),
+].map(({ left, right, back, front }) => ({
+  left: left - 0.2,
+  right: right + 0.2,
+  back: back - 0.2,
+  front: front + 0.2,
+}));
+
+// Sweep the whole step, not just its endpoint: one tap travels 0.85 m, farther
+// than the depth of a sign or column. After contact, slide along the free axis.
+function walkPlatform(x, y, nextX, nextY) {
+  nextX = clamp(nextX, -24, 24);
+  nextY = clamp(nextY, -6.25, -1.95);
+  for (let pass = 0; pass < 2; pass++) {
+    const dx = nextX - x,
+      dy = nextY - y;
+    let hit = 1,
+      blockX,
+      boundary;
+    for (const { left, right, back, front } of platformObstacles) {
+      if (!dx && (x <= left || x >= right)) continue;
+      if (!dy && (y <= back || y >= front)) continue;
+      const nearX = dx > 0 ? left : right;
+      const nearY = dy > 0 ? back : front;
+      const tx = dx ? (nearX - x) / dx : -Infinity;
+      const ty = dy ? (nearY - y) / dy : -Infinity;
+      const enter = Math.max(tx, ty);
+      if (enter < 0 || enter >= hit) continue;
+      const exitX = dx ? ((dx > 0 ? right : left) - x) / dx : Infinity;
+      const exitY = dy ? ((dy > 0 ? front : back) - y) / dy : Infinity;
+      if (enter >= Math.min(exitX, exitY)) continue;
+      hit = enter;
+      blockX = tx > ty;
+      boundary = blockX ? nearX : nearY;
+    }
+    if (hit === 1) return [nextX, nextY];
+    if (blockX) {
+      x = nextX = boundary;
+      y += dy * hit;
+    } else {
+      y = nextY = boundary;
+      x += dx * hit;
+    }
+  }
+  return [x, y];
+}
+
 function buildRoute(scene, kit, blocks, uniforms) {
   const { batch, steel, glow, display, texture } = kit;
   scene.fog = new THREE.Fog(0xc5d7dc, 45, 210);
@@ -612,11 +685,12 @@ function buildRoute(scene, kit, blocks, uniforms) {
   corridor.add(platform);
   const deck = batch(platform);
   // Thin structural slab and tile finish, in four spans around a clear stairwell.
+  const stairs = platformStairs;
   for (const [left, right, back, front] of [
-    [-31, -21, -6.7, -1.7],
-    [-21, -14, -6.7, -6.15],
-    [-21, -14, -3.75, -1.7],
-    [-14, 31, -6.7, -1.7],
+    [-31, stairs.left, -6.7, -1.7],
+    [stairs.left, stairs.right, -6.7, stairs.back],
+    [stairs.left, stairs.right, stairs.front, -1.7],
+    [stairs.right, 31, -6.7, -1.7],
   ]) {
     const y = (back + front) / 2;
     deck.put(
@@ -642,7 +716,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
     for (const offset of [-0.08, 0, 0.08])
       deck.put(0xf6d14f, x, -2.34 + offset, 1.552, 1.42, 0.026, 0.012);
   }
-  for (const x of [-7.5, 7.5, 17.5]) {
+  for (const x of platformBenches) {
     for (const dx of [-1, 1])
       deck.put(0x364b53, x + dx, -4.48, 1.76, 0.09, 0.3, 0.48);
     for (let j = -2; j <= 2; j++) {
@@ -659,9 +733,8 @@ function buildRoute(scene, kit, blocks, uniforms) {
       );
     }
   }
-  for (let x = -30; x <= 30; x += 5) {
-    const y = x === -20 || x === -15 ? -6.37 : -5;
-    deck.put(0x48676c, x, y, 3.5, 0.24, 0.3, 4.1);
+  for (const { x, y, width, depth } of platformColumns) {
+    deck.put(0x48676c, x, y, 3.5, width, depth, 4.1);
     deck.put(0x48676c, x, -4, 5.45, 0.2, 4, 0.23);
     deck.put(0x465a64, x, y + 0.73, 4.86, 0.115, 2.1, 0.127, [0.7, 0, 0]);
     deck.put(0x334755, x, y, 1.69, 0.38, 0.42, 0.32);
@@ -671,8 +744,8 @@ function buildRoute(scene, kit, blocks, uniforms) {
   const concourse = buildConcourse(platform, deck, kit);
   deck.finish();
   const signs = [];
-  for (const x of [-25, -10, 10, 25]) {
-    const sign = display(platform, x, -4.8, 3.45, 3.3, 0.79);
+  for (const { x, y, z, width, height } of platformSigns) {
+    const sign = display(platform, x, y, z, width, height);
     sign.mesh.rotation.z = Math.PI;
     signs.push(sign);
   }
@@ -725,7 +798,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
   let last;
   return function positionTrack(train, dt) {
     const x = train.position;
-    traffic(train, dt);
+    const trafficMoving = traffic(train, dt);
     updateSignals(train);
     const nearest = Math.round(x / 500);
     const cameraFrame = trackFrame(x),
@@ -776,6 +849,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
       tile.position.x = -cycle * period;
       tile.visible = Math.abs(gap - cycle * 1000) < 300;
     });
+    return trafficMoving;
   };
 }
 
@@ -1292,15 +1366,23 @@ function buildTraffic(scene, blocks, uniforms, kit, skyUniforms, sampleSky) {
       direction = 0;
       worldX = 0;
     }
-    if (!driver.paused && (driver.speed || direction)) {
-      if (!direction || Math.abs(worldX - driver.position) > 245) {
+    if (!driver.paused) {
+      if (
+        driver.speed &&
+        (!direction || Math.abs(worldX - driver.position) > 245)
+      ) {
         direction = -driver.direction;
         worldX = driver.position - direction * 245;
       }
       worldX += direction * dt * 16;
     }
     train.visible = !!direction && Math.abs(worldX - driver.position) < 226;
-    if (!train.visible) return;
+    if (!train.visible) {
+      // Don't spawn another pass while parked, even if a wiper or door still
+      // requests frames. The next departure starts a fresh pass beyond the fog.
+      if (!driver.paused && !driver.speed) direction = 0;
+      return false;
+    }
     geometry.setDrawRange(
       0,
       Math.abs(worldX - driver.position) < 74 ? Infinity : bodyCount,
@@ -1329,5 +1411,6 @@ function buildTraffic(scene, blocks, uniforms, kit, skyUniforms, sampleSky) {
       ctx.fillText("往 " + stopName(next), 192, 64, 364);
       map.needsUpdate = true;
     }
+    return !driver.paused;
   };
 }

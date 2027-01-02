@@ -215,11 +215,19 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     );
     returnToViewer();
   }
-  function clearInput() {
+  function cancelGesture() {
+    if (!drag) return;
+    const { pointer } = drag;
+    drag = null;
     if (train.cab?.held) train.setCover(train.cab.open);
+    canvas.style.cursor = "";
+    if (canvas.hasPointerCapture(pointer))
+      canvas.releasePointerCapture(pointer);
+  }
+  function clearInput() {
+    cancelGesture();
     keys.clear();
     held = 0;
-    drag = null;
     previous = 0;
   }
   function center(preset = "seat") {
@@ -259,8 +267,9 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     )
       return false;
     if (id === "concourse" && location !== "platform") return false;
-    if (!train.changeEnd(id === "A" || id === "B" ? id : null)) return;
+    if (train.moving) return false;
     clearInput();
+    train.changeEnd(id === "A" || id === "B" ? id : null);
     location = id;
     if (stationPositions[id]) {
       [foot, lateral] = stationPositions[id];
@@ -281,22 +290,18 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   }
   function walk(forward, right = 0) {
     if (stationPositions[location]) {
-      const upper = location === "platform";
-      const x = clamp(
-        foot - forward * Math.cos(yaw) + right * Math.sin(yaw),
-        -24,
-        24,
-      );
-      const y = clamp(
-        lateral + forward * Math.sin(yaw) + right * Math.cos(yaw),
-        upper ? -6.25 : -8.9,
-        upper ? -1.95 : -2.85,
-      );
+      const nextX = foot - forward * Math.cos(yaw) + right * Math.sin(yaw);
+      const nextY = lateral + forward * Math.sin(yaw) + right * Math.cos(yaw);
+      if (location === "platform") {
+        [foot, lateral] = walkPlatform(foot, lateral, nextX, nextY);
+        return;
+      }
+      const x = clamp(nextX, -24, 24);
+      const y = clamp(nextY, -8.9, -2.85);
       // Keep the walking camera on the landing rather than above the stairwell.
       const blocked =
-        !upper &&
-        ((x > -5.95 && x < -4.45 && (y < -6 || y > -5.1)) ||
-          (x > -0.15 && x < 3.27 && y < -8.14));
+        (x > -5.95 && x < -4.45 && (y < -6 || y > -5.1)) ||
+        (x > -0.15 && x < 3.27 && y < -8.14);
       if (!blocked && !(x > -21.2 && x < -13.8 && y > -6.32 && y < -3.59)) {
         foot = x;
         lateral = y;
@@ -378,16 +383,9 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       door: () => operateDoors(),
       doorLeft: () => operateDoors("left"),
       doorRight: () => operateDoors("right"),
-      mode: () => {
-        if (train.moving && state.mode === "manual")
-          return "請先停穩再啟用自動行車";
-        state.mode = state.mode === "manual" ? "auto" : "manual";
-        if (state.mode === "manual") train.autoStop = null;
-        return state.mode === "auto" ? "自動行車・推至 P 段發車" : "手動駕駛";
-      },
+      mode: () => train.toggleMode(),
       direction: () => {
         if (train.moving) return "列車行駛中，不能切換方向";
-        state.direction = state.direction === "forward" ? "reverse" : "forward";
         go(train.end === "A" ? "B" : "A");
         return "行駛方向 " + (state.direction === "forward" ? "前進" : "後退");
       },
@@ -626,7 +624,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
 
   function render(now) {
     frame = 0;
-    if (!dialog.open) return;
+    if (!dialog.open || document.hidden || $("instructions").open) return;
     const elapsed = previous ? Math.min((now - previous) / 1000, 0.4) : 0;
     const dt = Math.min(elapsed, 0.1);
     previous = now;
@@ -755,7 +753,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (outside) exterior ??= outsideTrain(scene, blocks, uniforms);
     exterior?.(train, outside);
     for (const object of cabinObjects) object.visible = !chasing;
-    positionTrack(train, elapsed);
+    const trafficMoving = positionTrack(train, elapsed);
     sound.update(train);
     desks.update?.(train);
     for (const id of ["A", "B"])
@@ -783,6 +781,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       held ||
       (!train.paused &&
         (train.moving ||
+          trafficMoving ||
           (train.controls.power && train.controls.wiper) ||
           train.doorProgress !== Number(train.controls.door !== "closed") ||
           Math.abs(train.pitch) + Math.abs(train.roll) > 0.0001 ||
@@ -997,9 +996,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   };
   viewport.onlostpointercapture = viewport.onpointercancel = (e) => {
     if (e.pointerId !== drag?.pointer) return;
-    if (train.cab?.held) train.setCover(train.cab.open);
-    drag = null;
-    canvas.style.cursor = "";
+    cancelGesture();
     request();
   };
   for (const [id, dir] of [
@@ -1100,34 +1097,45 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     suspend();
     $("instructions").showModal();
   };
+  $("instructions").addEventListener("close", request);
   window.addEventListener("blur", suspend);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) suspend();
+    else request();
   });
   dialog.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.target.tagName === "SELECT")
       return;
     const k = e.key.toLowerCase();
-    if (train.end && !train.paused && !drag) {
+    if (train.end && !train.paused) {
+      // EB takes priority over camera and controller gestures. A later
+      // pointerup must not replay a lever command, even once stopped.
+      if (k === " " && train.ready && e.target.tagName !== "BUTTON") {
+        e.preventDefault();
+        if (e.repeat) return;
+        cancelGesture();
+        commandLever(-4);
+        request();
+        return;
+      }
+      if (drag) return;
       if (k === "v") {
         center(view === "front" ? "seat" : "front");
         return;
       }
-      if (!train.ready || (k === " " && e.target.tagName === "BUTTON")) return;
+      if (!train.ready) return;
       const action = { h: "horn", o: "door", m: "mode" }[k];
       const step = { arrowup: 1, arrowdown: -1 }[k];
-      if (!action && !step && k !== "n" && k !== " ") return;
+      if (!action && !step && k !== "n") return;
       e.preventDefault();
       if (e.repeat) return;
       sound.enable();
       if (action) activateControl(action);
       else
         commandLever(
-          k === " "
-            ? -4
-            : k === "n" || (train.notch === -4 && step > 0)
-              ? 0
-              : train.notch + step,
+          k === "n" || (train.notch === -4 && step > 0)
+            ? 0
+            : train.notch + step,
         );
       request();
       return;

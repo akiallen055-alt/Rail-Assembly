@@ -115,7 +115,8 @@ function newJourney() {
       return (this.notch > 0 ? "牽引 P" : "制動 B") + Math.abs(this.notch);
     },
     get direction() {
-      return this.end === "B" ? 1 : -1;
+      // Leaving a desk changes the viewpoint, not the train's route.
+      return this.controls.direction === "reverse" ? 1 : -1;
     },
     get doorsLocked() {
       return this.controls.door === "closed" && !this.doorProgress;
@@ -163,8 +164,10 @@ function newJourney() {
     },
     changeEnd(end) {
       if (this.moving) return false;
-      if (end && this.leg && this.leg.direction !== (end === "A" ? -1 : 1))
-        this.leg = null;
+      if (end) {
+        this.controls.direction = end === "B" ? "reverse" : "forward";
+        if (this.leg && this.leg.direction !== this.direction) this.leg = null;
+      }
       this.end = end;
       this.paused = false;
       this.resetController();
@@ -192,12 +195,28 @@ function newJourney() {
       c.held = false;
       this.resetController();
     },
+    takeOver() {
+      this.controls.mode = "manual";
+      this.autoStop = null;
+    },
+    toggleMode() {
+      if (this.controls.mode === "auto") {
+        this.takeOver();
+        return "手動駕駛";
+      }
+      if (this.moving) return "請先停穩再啟用自動行車";
+      this.controls.mode = "auto";
+      return "自動行車・推至 P 段發車";
+    },
     setLever(notch) {
       if (!this.ready || this.paused || (this.notch === -4 && this.speed > 0))
         return;
       if (notch > 0 && (this.tractionLock || this.notch === -4)) return;
-      this.autoStop = null;
+      const departing = !this.moving;
       this.notch = clamp(Math.round(notch), -4, 4);
+      // An armed desk can pass through B/N on the way to P after a stop.
+      // Only commands interrupting an active run are manual takeovers.
+      if (this.autoStop !== null && this.notch <= 0) this.takeOver();
       if (this.notch > 0) {
         if (!this.leg) {
           const stop = this.position * this.direction + this.nextStopDistance;
@@ -205,13 +224,11 @@ function newJourney() {
             stop: Math.round(stop / 500) * 500,
             direction: this.direction,
             penalty: 0,
-            auto: false,
           };
           this.result = null;
         }
-        if (this.controls.mode === "auto") {
+        if (departing && this.controls.mode === "auto") {
           this.autoStop = this.leg.stop;
-          this.leg.auto = true;
         }
       }
       if (this.leg && this.notch === -4)
@@ -254,13 +271,13 @@ function newJourney() {
           error: -d,
           score,
           missed,
-          auto: leg.auto,
+          auto: this.autoStop !== null,
         };
         this.autoStop = null;
         if (missed) {
           leg.stop += 500;
           leg.penalty = 0;
-          leg.auto = false;
+          this.takeOver();
         } else {
           this.served++;
           this.leg = null;
