@@ -266,6 +266,83 @@ function drawCabinRoute(bank, station, direction, wraps) {
   map.needsUpdate = true;
 }
 
+function clockText(hours) {
+  const total = Math.max(0, Math.round(hours * 3600)) % 86400;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function drawCabinPids(bank, train, station, title, info) {
+  // Only the safety notice scrolls. Distance and door warnings must remain
+  // legible immediately, even when the distance changes every few frames.
+  const frame = Math.floor(train.clock * 15);
+  const arrival = station.arrived
+    ? train.service?.entry?.scheduled ??
+      (train.result?.index === station.index ? train.result.scheduled : null)
+    : train.scheduledArrival;
+  const key = [
+    frame,
+    station.index,
+    train.direction,
+    train.scenario,
+    title,
+    info,
+    train.startHour,
+    train.firstDeparture,
+    arrival,
+  ].join("|");
+  if (key === bank.pidsKey) return;
+  bank.pidsKey = key;
+  const { ctx, map } = bank.led,
+    { width: w, height: h } = ctx.canvas;
+  const neighbor = (i) =>
+    train.scenario === "free" ? stopName(i) : (routeStops[i] ?? "—");
+  ctx.fillStyle = "#061918";
+  ctx.fillRect(0, 0, w, h);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.font = "bold 23px monospace";
+  ctx.fillStyle = "#8db6ad";
+  ctx.fillText("前一站", w * 0.18, 14);
+  ctx.fillText(title, w * 0.5, 14);
+  ctx.fillText("後一站", w * 0.82, 14);
+  ctx.font = "bold 31px monospace";
+  ctx.fillStyle = "#ffcf68";
+  ctx.fillText(neighbor(station.index - train.direction), w * 0.18, 42);
+  ctx.fillStyle = station.arrived ? "#61e094" : "#ffcf68";
+  ctx.fillText(station.name, w * 0.5, 42);
+  ctx.fillStyle = "#ffcf68";
+  ctx.fillText(neighbor(station.index + train.direction), w * 0.82, 42);
+
+  const departure = train.firstDeparture ?? train.clock;
+  const startHour = train.startHour ?? 16.5;
+  const scheduled =
+    arrival == null
+      ? "模擬時刻 " + clockText(startHour + (train.clock - departure) / 3600)
+      : "預定到站 " + clockText(startHour + (arrival - departure) / 3600);
+  ctx.font = "bold 24px monospace";
+  ctx.fillText(info, w * 0.13, h - 13, w * 0.24);
+  ctx.fillText(scheduled, w * 0.87, h - 13, w * 0.24);
+
+  // Use the same simulation time for both sides. Pausing the journey stops
+  // the marquee and avoids uploading duplicate textures to the renderer.
+  const marquee = "須知：請勿倚靠車門、上下車時注意月台間隙、請留意列車動態　｜　";
+  const textWidth = ctx.measureText(marquee).width;
+  const offset = ((frame / 15) * 55) % textWidth;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(w * 0.26, h - 27, w * 0.48, 27);
+  ctx.clip();
+  ctx.fillStyle = "#61e094";
+  ctx.textAlign = "left";
+  for (let x = w * 0.26 - offset; x < w * 0.74; x += textWidth)
+    ctx.fillText(marquee, x, h - 13);
+  ctx.restore();
+  map.needsUpdate = true;
+}
+
 // A plug door first moves clear of the weather seals, then slides along the
 // OUTSIDE of the saloon. All panels, seals, decals and glass travel together.
 function passengerDoors(scene, kit, glass) {
@@ -340,7 +417,7 @@ function passengerDoors(scene, kit, glass) {
       strip: cabinPanel(1.426, 0.176, 1536),
       led: cabinPanel(1.38, 0.116, 1024),
       indicator: new THREE.MeshBasicMaterial(),
-      lastLabel: "",
+      pidsKey: "",
     };
     banks.push(bank);
     // One bank of instances per travel direction, common to both cars.
@@ -443,9 +520,6 @@ function passengerDoors(scene, kit, glass) {
         info = Math.ceil(station.remaining / 10) * 10 + " m   " + info;
       else if (station.arrived && !train.service && train.doorsLocked)
         info = train.finished ? "行程結束" : "車門已鎖";
-      const label = title + station.name + info;
-      if (label === bank.lastLabel) continue;
-      bank.lastLabel = label;
       bank.indicator.color.set(
         jammed || (active && train.doorWarning > 0)
           ? 0xff3018
@@ -455,26 +529,7 @@ function passengerDoors(scene, kit, glass) {
               ? 0x66f89c
               : 0x846341,
       );
-      const { ctx, map } = bank.led,
-        { width: w, height: h } = ctx.canvas;
-      ctx.fillStyle = "#061918";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = station.arrived ? "#61e094" : "#ffcd61";
-      ctx.font = "bold 50px monospace";
-      ctx.textBaseline = "middle";
-      ctx.fillText(title, 28, h / 2, 200);
-      ctx.font = "bold 64px monospace";
-      ctx.fillText(station.name, 262, h / 2, 255);
-      ctx.fillStyle =
-        moving || jammed || train.doorWarning > 0 ? "#ff8961" : "#ffcf68";
-      ctx.font = "bold 48px monospace";
-      ctx.textAlign = "right";
-      ctx.fillText(info, w - 71, h / 2, 410);
-      ctx.textAlign = "left";
-      ctx.beginPath();
-      ctx.arc(w - 41, h / 2, 10, 0, 2 * Math.PI);
-      ctx.fill();
-      map.needsUpdate = true;
+      drawCabinPids(bank, train, station, title, info);
     }
   }
   return { update, bank: (side) => banks[side < 0 ? 0 : 1] };

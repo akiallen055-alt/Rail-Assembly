@@ -227,15 +227,24 @@ function buildTransitCrowd(scene, doors) {
       coat = character.coat,
       cloth = character.cloth,
       denim = character.denim;
-    const style = id % 6;
+    const style = id % 9;
     const idle = Math.sin(clock * 1.73 + id * 1.32);
     const cycle = clock * 7.65 + id * 2.61;
-    const stride = Math.sin(cycle) * motion;
-    const hip = 0.808 - motion * (0.027 + 0.013 * Math.abs(stride));
-    const chest = hip + 0.004 * idle;
-    const height = 0.932 + ((id * 13) % 9) * 0.014;
-    const width = 0.93 + ((id * 3) % 7) * 0.019;
-    root.position.set(x, y, 1.535);
+    const gait = motion * motion * (3 - 2 * motion);
+    const stride = Math.sin(cycle) * gait;
+    const stepWeight = (1 + Math.cos(cycle * 2)) * 0.5;
+    const hip =
+      0.808 -
+      gait * (0.027 + 0.013 * Math.abs(stride)) -
+      0.014 * gait * stepWeight;
+    const chest = hip + 0.004 * idle - 0.012 * gait * Math.sin(cycle);
+    const height = 0.87 + ((id * 13) % 9) * 0.013;
+    const width = 1.03 + ((id * 3) % 7) * 0.018;
+    root.position.set(
+      x,
+      y,
+      1.535 + 0.017 * gait * (1 + Math.cos(cycle * 2)) * 0.5,
+    );
     root.rotation.z =
       (facing < 0 ? Math.PI : 0) + 0.11 * Math.sin(id * 1.83) * (1 - motion);
     root.scale.set(width, width, height);
@@ -243,9 +252,9 @@ function buildTransitCrowd(scene, doors) {
 
     pivot(0, chest, stride * 0.064);
     part(denim, 0, 0, 0.032, 0.362, 0.258, 0.126);
-    part(coat, 0, 0, 0.324, 0.391, 0.269, 0.522);
+    part(coat, 0, 0, 0.324, 0.391, 0.269, 0.452);
     part(cloth, 0, 0.137, 0.347, 0.107, 0.016, 0.464);
-    part(skin, 0, 0, 0.608, 0.149, 0.154, 0.128);
+    part(skin, 0, 0, 0.568, 0.149, 0.154, 0.128);
     if (detail) {
       part(0x31383e, 0, 0, 0.065, 0.394, 0.274, 0.035);
       part(0xc1ad80, 0, 0.144, 0.064, 0.056, 0.018, 0.033);
@@ -271,7 +280,7 @@ function buildTransitCrowd(scene, doors) {
       part(cloth, 0, 0, 0.587, 0.361, 0.321, 0.094);
       part(cloth, 0.097, 0.166, 0.418, 0.099, 0.035, 0.288);
       part(0x2b5358, 0.097, 0.187, 0.321, 0.099, 0.01, 0.028);
-    } else if (style === 5) {
+    } else if (style === 5 || style === 7) {
       part(0x7c4838, 0.099, 0.177, 0.092, 0.23, 0.093, 0.171);
       part(0xb8774e, 0.099, 0.228, 0.122, 0.211, 0.015, 0.08);
       if (detail)
@@ -285,6 +294,12 @@ function buildTransitCrowd(scene, doors) {
             0.018,
             0.069,
           );
+    } else if (style === 6) {
+      part(0x2e5f78, 0, -0.18, 0.315, 0.342, 0.185, 0.34);
+      part(cloth, 0, -0.288, 0.223, 0.264, 0.052, 0.15);
+    } else if (style === 8) {
+      part(0x6f4f42, 0, -0.2, 0.303, 0.346, 0.195, 0.361);
+      part(cloth, 0.118, -0.302, 0.248, 0.105, 0.05, 0.19);
     }
     if (role === "station") {
       part(0xf3bd32, 0, 0.169, 0.31, 0.421, 0.019, 0.43);
@@ -299,60 +314,80 @@ function buildTransitCrowd(scene, doors) {
     pivot(
       0.007,
       chest + 0.791,
-      0.17 * Math.sin(clock * 0.79 + id) * (1 - motion * 0.8),
-      nod,
+      0.17 * Math.sin(clock * 0.79 + id) * (1 - gait * 0.8) +
+        0.024 * gait * stride,
+      nod - 0.018 * gait * stride,
     );
-    part(skin, 0, 0, 0, 0.301, 0.287, 0.302);
-    part(hair, 0, -0.01, 0.148, 0.337, 0.325, 0.089);
-    part(hair, 0, -0.136, 0.035, 0.329, 0.077, style === 1 ? 0.41 : 0.209);
-    if (role === "crew") part(coat, 0, -0.012, 0.166, 0.365, 0.352, 0.088);
+    const face = 0.371 / 2;
+    part(skin, 0, 0, 0, 0.391, face * 2, 0.392);
+    part(hair, 0, -0.01, 0.188, 0.427, 0.415, 0.105);
+    part(hair, 0, -0.17, 0.045, 0.419, 0.077, style === 1 ? 0.41 : 0.209);
+    if (role === "crew") part(coat, 0, -0.012, 0.213, 0.438, 0.429, 0.088);
     else if (role === "station")
-      part(0xf3bd32, 0, -0.012, 0.166, 0.365, 0.352, 0.088);
+      part(0xf3bd32, 0, -0.012, 0.213, 0.438, 0.429, 0.088);
     for (const s of sides) {
-      part(hair, s * 0.146, -0.017, 0.067, 0.04, 0.217, 0.127);
-      part(skin, s * 0.158, 0.014, -0.019, 0.035, 0.068, 0.07);
+      part(hair, s * 0.186, -0.017, 0.067, 0.05, 0.267, 0.147);
+      part(skin, s * 0.198, 0.014, -0.019, 0.045, 0.068, 0.07);
     }
     if (style === 4) {
-      part(coat, 0, 0, 0.19, 0.352, 0.343, 0.094);
-      part(cloth, 0, 0.176, 0.159, 0.337, 0.105, 0.025);
-      part(0xfff8da, 0, 0.176, 0.203, 0.074, 0.015, 0.047);
+      part(coat, 0, 0, 0.19, 0.435, 0.44, 0.104);
+      part(cloth, 0, 0.22, 0.159, 0.337, 0.105, 0.025);
+      part(0xfff8da, 0, 0.222, 0.203, 0.074, 0.015, 0.047);
     } else {
       const side = id % 2 ? 1 : -1;
-      part(hair, 0.08 * side, 0.135, 0.106, 0.157, 0.051, 0.073);
-      part(hair, -0.03 * side, 0.145, 0.12, 0.078, 0.033, 0.055);
-      if (style === 3) {
+      part(hair, 0.08 * side, face - 0.012, 0.106, 0.157, 0.051, 0.073);
+      part(hair, -0.03 * side, face - 0.002, 0.12, 0.078, 0.033, 0.055);
+      if (style === 3 || style === 7) {
         part(hair, 0, -0.2, 0.113, 0.155, 0.132, 0.172);
         part(cloth, 0, -0.16, 0.132, 0.18, 0.033, 0.078);
       }
+      if (style === 8) part(hair, 0, -0.198, 0.135, 0.19, 0.152, 0.19);
     }
     if (detail) {
       const blink = (clock + id * 0.817) % 4.7 < 0.112;
       for (const s of sides) {
-        const ex = s * 0.066;
-        part(hair, ex, 0.15, 0.052, 0.055, 0.013, 0.012);
-        if (!blink) part(0xfff9e7, ex, 0.15, 0.008, 0.053, 0.014, 0.039);
+        const ex = s * 0.086;
+        part(hair, ex, face + 0.004, 0.052, 0.055, 0.013, 0.012);
+        if (!blink)
+          part(0xfff9e7, ex, face + 0.004, 0.008, 0.053, 0.014, 0.039);
         part(
           0x282634,
           ex - s * 0.004,
-          0.161,
+          face + 0.015,
           0.006,
           0.029,
           0.011,
           blink ? 0.008 : 0.042,
         );
         if (!blink)
-          part(0xfff8ed, ex + 0.003, 0.169, 0.017, 0.009, 0.005, 0.01);
+          part(0xfff8ed, ex + 0.003, face + 0.023, 0.017, 0.009, 0.005, 0.01);
         if (style === 2 || style === 5) {
           for (const a of sides) {
-            part(0x2c3339, ex + a * 0.045, 0.176, 0.008, 0.009, 0.01, 0.072);
-            part(0x2c3339, ex, 0.176, 0.008 + a * 0.032, 0.09, 0.01, 0.009);
+            part(
+              0x2c3339,
+              ex + a * 0.045,
+              face + 0.03,
+              0.008,
+              0.009,
+              0.01,
+              0.072,
+            );
+            part(
+              0x2c3339,
+              ex,
+              face + 0.03,
+              0.008 + a * 0.032,
+              0.09,
+              0.01,
+              0.009,
+            );
           }
         }
       }
       if (style === 2 || style === 5)
-        part(0x2c3339, 0, 0.176, 0.019, 0.049, 0.01, 0.01);
-      part(skin, 0, 0.157, -0.036, 0.034, 0.033, 0.036);
-      part(0x83483b, 0, 0.15, -0.089, 0.066, 0.011, 0.012);
+        part(0x2c3339, 0, face + 0.03, 0.019, 0.082, 0.01, 0.01);
+      part(skin, 0, face + 0.011, -0.036, 0.034, 0.033, 0.036);
+      part(0x83483b, 0, face + 0.004, -0.089, 0.066, 0.011, 0.012);
     }
 
     pivot(0, 0);
@@ -388,11 +423,37 @@ function buildTransitCrowd(scene, doors) {
         0.364,
         axis - flex,
       );
-      part(0x252f3b, leg, footY + 0.036, ankle - 0.041, 0.167, 0.262, 0.103);
+      part(
+        0x252f3b,
+        leg,
+        footY + 0.036,
+        ankle - 0.041,
+        0.167,
+        0.262,
+        0.103,
+        0.055 * gait * sign * Math.sin(cycle),
+      );
       if (detail)
-        part(0xe3dece, leg, footY + 0.036, ankle - 0.098, 0.173, 0.268, 0.029);
-      const upper = 0.046 - sign * stride * 0.38 + idle * 0.031;
-      const lower = upper + 0.126 + 0.18 * motion;
+        part(
+          0xe3dece,
+          leg,
+          footY + 0.036,
+          ankle - 0.098,
+          0.173,
+          0.268,
+          0.029,
+          0.055 * gait * sign * Math.sin(cycle),
+        );
+      const upper =
+        0.046 -
+        sign * stride * 0.38 +
+        idle * 0.031 * (1 - gait) +
+        (role === "station" ? 0.04 : 0);
+      const lower =
+        upper +
+        0.126 +
+        0.18 * gait +
+        (role === "crew" ? -0.028 * (1 - gait) : 0);
       const shoulder = chest + 0.512,
         arm = sign * 0.259;
       const elbowY = 0.258 * Math.sin(upper),
@@ -512,8 +573,33 @@ function buildTransit(scene, kit) {
     flaps = [],
     treads = [];
   for (const floor of [-2.24, 1.53]) {
-    house.put(0x48656b, -12.5, -3.47, floor + 1.29, 1.94, 1.57, 2.58);
-    house.put(0x233f42, -12.5, -4.27, floor + 1.14, 1.54, 0.05, 2.28);
+    // Keep the cabin within the existing lift footprint. The landing at
+    // Y=-5.87 must be open to walkers, not enclosed by a second box.
+    house.put(0x72888c, -12.5, -3.5, floor + 0.016, 1.92, 1.56, 0.032);
+    house.put(0x344f55, -12.5, -3.5, floor + 2.46, 1.92, 1.56, 0.24);
+    house.put(0x2d454a, -12.5, -2.78, floor + 1.2, 1.92, 0.12, 2.4);
+    house.put(0x94a5aa, -12.5, -2.89, floor + 1.08, 1.62, 0.07, 0.05);
+    house.put(0x48656b, -12.5, -4.25, floor + 2.38, 1.92, 0.08, 0.4);
+    for (const sign of [-1, 1]) {
+      house.put(
+        0x58767b,
+        -12.5 + sign * 0.9,
+        -3.5,
+        floor + 1.2,
+        0.12,
+        1.56,
+        2.4,
+      );
+      house.put(
+        0x48656b,
+        -12.5 + sign * 0.82,
+        -4.25,
+        floor + 1.1,
+        0.28,
+        0.08,
+        2.2,
+      );
+    }
     house.put(
       0xc2ec80,
       -12.5,
@@ -547,6 +633,54 @@ function buildTransit(scene, kit) {
       128,
       30,
     );
+    const callPanel = kit.display(
+      platform,
+      -11.72,
+      -4.37,
+      floor + 1.46,
+      0.24,
+      0.52,
+      0,
+      64,
+    );
+    callPanel.mesh.rotation.z = 0;
+    callPanel.ctx.fillStyle = "#26383d";
+    callPanel.ctx.fillRect(0, 0, 64, 128);
+    callPanel.ctx.fillStyle = "#ffc345";
+    callPanel.ctx.font = "bold 14px sans-serif";
+    callPanel.ctx.textAlign = "center";
+    callPanel.ctx.fillText("呼叫", 32, 24);
+    callPanel.ctx.fillStyle = "#e7f8d7";
+    callPanel.ctx.fillRect(19, 59, 26, 26);
+    callPanel.ctx.fillStyle = "#26383d";
+    callPanel.ctx.font = "bold 18px sans-serif";
+    callPanel.ctx.fillText(floor > 0 ? "↓" : "↑", 32, 78);
+    const ridePanel = kit.display(
+      platform,
+      -12.23,
+      -2.85,
+      floor + 1.42,
+      0.22,
+      0.48,
+      0,
+      64,
+    );
+    ridePanel.mesh.rotation.z = 0;
+    ridePanel.ctx.fillStyle = "#26383d";
+    ridePanel.ctx.fillRect(0, 0, 64, 128);
+    ridePanel.ctx.fillStyle = "#e7f8d7";
+    ridePanel.ctx.font = "bold 14px sans-serif";
+    ridePanel.ctx.textAlign = "center";
+    ridePanel.ctx.fillText("上/下", 32, 22);
+    for (const [n, label] of [
+      [2, "↑"],
+      [1, "↓"],
+    ]) {
+      ridePanel.ctx.fillStyle = n === 2 ? "#ffc345" : "#e7f8d7";
+      ridePanel.ctx.fillRect(21, 41 + n * 22, 22, 22);
+      ridePanel.ctx.fillStyle = "#26383d";
+      ridePanel.ctx.fillText(label, 32, 57 + n * 22);
+    }
     for (const sign of [-1, 1]) {
       const leaf = kit.single(
         platform,
@@ -619,11 +753,20 @@ function buildTransit(scene, kit) {
     const id = trip?.id,
       down = trip?.from === "platform",
       lift = id === "elevator",
+      stairs = id === "stairs",
       gate = id === "tapCard";
     const u = trip
       ? clamp(
           (t.clock - trip.start) /
-            (reducedMotion.matches ? 0.65 : gate ? 2 : lift ? 3.5 : 5),
+            (reducedMotion.matches
+              ? 0.65
+              : gate
+                ? 2
+                : lift
+                  ? 3.5
+                  : stairs
+                    ? 7
+                    : 5),
           0,
           1,
         )
@@ -631,12 +774,15 @@ function buildTransit(scene, kit) {
     const open = clamp(Math.min(u, 1 - u) * 5, 0, 1);
     for (const [sign, flap] of flaps)
       flap.position.y = -5.55 + sign * (0.3 + (gate ? 0.53 * open : 0));
+    // Open before crossing the threshold, and close before changing levels.
+    const phase = Math.min(u, 1 - u);
+    const liftOpen = lift
+      ? clamp(Math.min(phase, 0.42 - phase) / 0.1, 0, 1)
+      : 0;
     for (const [sign, leaf] of lifts)
-      leaf.position.x =
-        -12.5 +
-        sign * (0.35 + (lift ? 0.58 * Math.abs(Math.sin(u * 2 * Math.PI)) : 0));
-    escalator.visible = t.onPlatform;
-    if (t.onPlatform)
+      leaf.position.x = -12.5 + sign * (0.35 + 0.55 * liftOpen);
+    escalator.visible = t.onPlatform && id !== "stairs";
+    if (t.onPlatform && id !== "stairs")
       treads.forEach((tread, i) => {
         const s = (i + (((down ? u : 1 - u) * 22) % 1)) / 22;
         tread.position.set(-20.84 + 7 * s, -5.5, 1.49 - 3.77 * s);
@@ -653,13 +799,14 @@ function buildTransit(scene, kit) {
         return { place: "concourse", pose: [x, -5.55, sign > 0 ? Math.PI : 0] };
     } else if (lift) {
       const z = p < 0.5 ? 3.1 : -0.64;
-      const y = -5.87 + 1.27 * Math.sin(Math.PI * u);
+      const walk = clamp((phase - 0.1) / 0.22, 0, 1);
+      const y = -5.87 + 2.16 * walk * walk * (3 - 2 * walk);
       camera.position.set(-12.5 + delta, y, z);
-      camera.lookAt(vec(-12.5 + delta, -4.13, z - 0.15));
+      camera.lookAt(vec(-12.5 + delta, -2.84, z - 0.13));
       if (u === 1)
         return {
           place: down ? "concourse" : "platform",
-          pose: [-12.5, -5.87, Math.PI],
+          pose: [-12.5, -5.87, Math.PI / 2],
         };
     } else {
       const x = -21.45 + 7.95 * p;

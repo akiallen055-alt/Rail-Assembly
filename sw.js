@@ -1,12 +1,20 @@
 // Use the registration scope, not the host root: GitHub project pages can
 // share their origin with unrelated sites and other copies of this viewer.
 const scope = self.registration.scope;
-const release = "build-407ea4a336069617";
+const release = "build-7ea03996d7e4933a";
 const prefix = "rail-assembly:" + scope + ":";
 const cacheName = prefix + release;
 const index = new URL("index.html", scope).href;
 const standalone = new URL("Rail_Assembly_3D.html", scope).href;
 const icons = ["manifest.webmanifest", "rail-192.png", "rail-512.png"];
+
+async function readShellHead(response) {
+  // A truncated HTTP 200 can end cleanly, without a stream error. Validate
+  // the complete document before either installing or refreshing the cache.
+  const html = await response.clone().text();
+  if (!html.includes("</html>")) throw new Error("Incomplete rail viewer HTML");
+  return html.split("</head>", 1)[0];
+}
 
 async function fetchShell() {
   // Revalidate the page the player has already downloaded first. A dropped
@@ -15,9 +23,7 @@ async function fetchShell() {
     try {
       const response = await fetch(url, { cache: "no-cache" });
       if (!response.ok) continue;
-      const html = await response.clone().text();
-      if (!html.includes("</html>")) continue;
-      return { response, head: html.split("</head>", 1)[0] };
+      return { response, head: await readShellHead(response) };
     } catch {
       // Try the next same-site entry. Never install a partial HTML shell.
     }
@@ -62,8 +68,11 @@ async function networkFirst(request, key) {
   let response;
   try {
     response = await fetch(request, { cache: "no-cache" });
+    if (response.ok && (key === index || key === standalone))
+      await readShellHead(response);
   } catch {
-    // Offline and transient server failures both fall back to the last good copy.
+    // Offline and interrupted HTML transfers use the same last-good fallback.
+    response = undefined;
   }
   if (response?.ok) {
     try {

@@ -288,8 +288,20 @@
           <button id="emergency">急停</button>
         </div>
         <div id="stationTools" hidden>
+          <label>
+            月台型式
+            <select id="platformLayout" aria-label="月台型式">
+              <option value="single">單側月台</option>
+              <option value="double">雙側月台</option>
+              <option value="island">島式月台</option>
+              <option value="mixed">混合式月台</option>
+            </select>
+          </label>
+          <button id="stairs">樓梯</button>
           <button id="escalator">電扶梯</button>
-          <button id="elevator">電梯</button>
+          <button id="elevatorCall">呼叫電梯</button>
+          <button id="elevatorRide">上／下電梯</button>
+          <button id="ticketMachine">售票機</button>
           <button id="tapCard">刷卡通行</button>
         </div>
         <div id="caption" hidden></div>
@@ -304,12 +316,51 @@
           <button id="goA">前進</button>
           <button id="goB">後退</button>
           <button id="turn">轉身</button>
+          <div id="passengerActions" hidden>
+            <button id="passengerSit" aria-pressed="false">坐下</button>
+            <button id="passengerStand" aria-pressed="true">站著</button>
+            <button id="passengerStrap" aria-pressed="false">握住拉環</button>
+          </div>
           <button id="desk" class="primary">到駕駛台</button>
           <button id="stationDoor">開車門</button>
           <button id="exitStation">出月台</button>
           <button id="downConcourse">下穿堂層</button>
         </div>
       </div>
+    </dialog>
+    <dialog id="ticketVending" aria-labelledby="ticketTitle">
+      <h2 id="ticketTitle">自動售票機</h2>
+      <p>模擬購票，不會實際扣款或收集付款資料。</p>
+      <form id="ticketPurchase">
+        <label>
+          目的地
+          <select id="ticketDestination" required></select>
+        </label>
+        <label>
+          張數
+          <input id="ticketQuantity" type="number" min="1" max="8" value="1" required />
+        </label>
+        <label>
+          支付方式
+          <select id="ticketPayment">
+            <option value="cash">投入金幣</option>
+            <option value="card">悠遊卡／信用卡</option>
+          </select>
+        </label>
+        <p class="ticketTotal">應付金額：<strong id="ticketFare">NT$ 25</strong></p>
+        <div id="coinPanel" class="coinPanel">
+          <span>投入金幣：</span>
+          <button type="button" data-coin="10">10</button>
+          <button type="button" data-coin="20">20</button>
+          <button type="button" data-coin="50">50</button>
+          <strong id="coinInserted">NT$ 0</strong>
+        </div>
+        <p id="ticketStatus" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="cancelTicket" type="button">關閉</button>
+          <button id="purchaseTicket" class="primary" type="submit" disabled>模擬購票</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="journeys" aria-labelledby="journeyTitle">
       <div class="journeyTop">
@@ -405,6 +456,9 @@
       <p>
         車門開啟約 2.5 秒，關門前警示 1.5 秒，再用 3 秒關妥。等車門及月台門全開後，對準門口按住「前進」或用 W、A、S、D 可直接上下車。方塊乘客不會擋路；固定擋板與關閉的門不能穿過。停在門口或月台時，列車會等候。也可用「出月台／回車廂」快速移動。
       </p>
+      <p>
+        在月台可切換月台型式，不會重設行程。搭電梯時先按「呼叫電梯」，再按「上電梯」或「下電梯」。穿堂層的售票機只模擬購票，按 Esc 或「關閉」回到原地。
+      </p>
       <p><label><input type="checkbox" id="effects" checked /> 行駛與機械音效</label></p>
       <form method="dialog"><button class="primary">繼續體驗</button></form>
     </dialog>
@@ -467,7 +521,7 @@
           R 後方向鍵旋轉，P 後方向鍵平移。
         </li>
         <li>
-          按「上車體驗」進入客室，沿走道前往任一端。先轉左側鑰匙、上掀綠色蓋板，再操作主控桿。停穩後才能離開駕駛台。此為虛擬操作，非實車訓練。
+          按「上車體驗」進入客室，沿走道前往任一端。先轉左側鑰匙、上掀綠色蓋板，再操作主控桿。行駛中可按 C 切換客室與駕駛視角，換端則須停穩。此為虛擬操作，非實車訓練。
         </li>
         <li>
           預設「平移」。在任何位置拖曳都能移動畫面。其他模式可用右鍵、中鍵或按住

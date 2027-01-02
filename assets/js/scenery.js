@@ -163,6 +163,40 @@ const platformObstacles = [
   front: front + 0.2,
 }));
 
+// The walkable boarding edge never moves. Extra decks must clear the two
+// track centres (Y = 0 and 4.2) and the far tunnel wall (Y = 7.8).
+function buildPlatformLayouts(scene, platform, batch) {
+  function addDeck(name, y, width, island) {
+    const group = new THREE.Group();
+    group.name = name;
+    platform.add(group);
+    const { put, finish } = batch(group);
+    put(0x959d9b, 0, y, 1.355, 62, width, 0.32);
+    put(0xb5bcb9, 0, y, 1.522, 62, width, 0.016);
+    put(0xf0bc35, 0, y - width / 2 + 0.1, 1.535, 62, 0.12, 0.012);
+    if (island) {
+      put(0xf0bc35, 0, y + width / 2 - 0.1, 1.535, 62, 0.12, 0.012);
+    } else {
+      const rail = y + width / 2 - 0.1;
+      for (const z of [1.84, 2.46, 2.53])
+        put(0x94a5aa, 0, rail, z, 62, 0.063, 0.057);
+      for (let x = -30; x <= 30; x += 1.5)
+        put(0x899b9d, x, rail, 2.03, 0.047, 0.085, 1.03);
+    }
+    finish();
+    return group;
+  }
+  const opposite = addDeck("Opposite platform", 6.8, 1.6, false);
+  const median = addDeck("Island platform", 2.1, 0.7, true);
+  scene.userData.setPlatformLayout = (layout) => {
+    opposite.visible = layout === "double" || layout === "mixed";
+    median.visible = layout === "island" || layout === "mixed";
+    scene.userData.platformLayout =
+      opposite.visible || median.visible ? layout : "single";
+  };
+  scene.userData.setPlatformLayout("single");
+}
+
 // Sweep the whole step, not just its endpoint: one tap travels 0.85 m, farther
 // than the depth of a sign or column. After contact, slide along the free axis.
 const platformEdge = -2.08;
@@ -772,6 +806,7 @@ function buildRoute(scene, kit, blocks, uniforms) {
   scene.userData.platform = platform;
   platform.name = "stationPlatform";
   corridor.add(platform);
+  buildPlatformLayouts(scene, platform, batch);
   const deck = batch(platform);
   // Thin structural slab and tile finish, in four spans around a clear stairwell.
   const stairs = platformStairs;
@@ -1167,7 +1202,18 @@ function buildConcourse(
       put(0x97beb9, -5.2, y + 0.47, -1.73, 0.05, 0.64, 0.53);
   }
   // Window-side ticket machines with inset screens, smart-card readers and trays.
+  const pickShape = new THREE.BoxGeometry(1.1, 1.13, 2.14);
+  const pickMaterial = new THREE.MeshBasicMaterial();
+  platform.userData.ticketMachines = [];
   for (const x of [0.4, 1.56, 2.72]) {
+    // Explicit raycasts still hit invisible meshes. Match the cabinet and
+    // protruding tray, leaving the overhead sign and neighbouring gaps clear.
+    const pick = new THREE.Mesh(pickShape, pickMaterial);
+    pick.visible = false;
+    pick.position.set(x, -8.755, -1.17);
+    pick.userData.ticketMachine = true;
+    room.add(pick);
+    platform.userData.ticketMachines.push(pick);
     put(edge, x, -8.94, -1.17, 1.1, 0.76, 2.14);
     metal(0xbac3c4, x, -8.535, -1.22, 1.03, 0.06, 1.95);
     put(teal, x, -8.475, -0.22, 1.05, 0.15, 0.22);

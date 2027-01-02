@@ -12,6 +12,7 @@ function journeyControls({
   arm,
   switchView,
   transfer,
+  setPlatformLayout,
   request,
   look,
   qualityChanged,
@@ -32,6 +33,7 @@ function journeyControls({
     "showFps",
     "performance",
     "effects",
+    "platformLayout",
   ];
   let mode = "free",
     savedCount = 0,
@@ -454,8 +456,22 @@ function journeyControls({
     repair: "reset",
   }))
     $(id).onclick = () => action(command);
-  for (const id of ["elevator", "escalator", "tapCard"])
+  for (const id of [
+    "stairs",
+    "elevatorCall",
+    "elevatorRide",
+    "escalator",
+    "tapCard",
+  ])
     $(id).onclick = () => transfer(id);
+  const platformLayout = $("platformLayout");
+  const requestedLayout = new URLSearchParams(location.search).get("platform");
+  if ([...platformLayout.options].some((o) => o.value === requestedLayout))
+    platformLayout.value = requestedLayout;
+  platformLayout.onchange = () => {
+    setPlatformLayout(platformLayout.value);
+    $("cv").focus({ preventScroll: true });
+  };
   function begin(t, o) {
     quiet();
     savedCount = frames = lastFrame = previousClock = 0;
@@ -530,6 +546,7 @@ function journeyControls({
     $("controller").hidden = (!remote && !monitor) || t.paused;
     $("controller").classList.toggle("monitor", monitor);
     $("stationTools").hidden = !t.onPlatform || busy || t.paused;
+    $("ticketMachine").hidden = place !== "concourse";
     $("tapCard").hidden = place !== "concourse";
     const phase = t.service?.phase;
     if (t.served) coach = false;

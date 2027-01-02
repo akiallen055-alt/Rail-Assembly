@@ -146,6 +146,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     lastRoute = "",
     lastControls = "",
     lastAnnouncement = "";
+  let passengerPosture = "stand",
+    elevatorCalled = false;
   const deskX = carOffset + 6.78;
   const positions = {
     A: -deskX,
@@ -186,6 +188,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     active: () => train,
     switchView,
     request,
+    setPlatformLayout(layout) {
+      scene.userData.setPlatformLayout(layout);
+      lastShadow = "";
+      request();
+    },
     pause() {
       train.paused = true;
       suspend();
@@ -221,6 +228,19 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     },
     transfer(id) {
       if (!train.onPlatform || transfer || train.paused) return;
+      if (id === "elevatorCall") {
+        elevatorCalled = true;
+        refresh();
+        sound.enable();
+        sound.signal("door", 0.55);
+        feedback("電梯已呼叫，請按「" + $("elevatorRide").textContent + "」");
+        request();
+        return;
+      }
+      if (id === "elevatorRide" && !elevatorCalled) {
+        return;
+      }
+      if (id === "elevatorRide") id = "elevator";
       clearInput();
       transfer = {
         id,
@@ -235,8 +255,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           ? "驗票通過"
           : id === "elevator"
             ? "電梯運行中"
-            : "搭乘電扶梯",
+            : id === "stairs"
+              ? "沿樓梯前往" + (location === "platform" ? "穿堂層" : "月台")
+              : "搭乘電扶梯",
       );
+      elevatorCalled = false;
       request();
     },
     look(dx, dy) {
@@ -253,6 +276,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   function enter(start = "salonA", options) {
     clearInput();
     transfer = null;
+    passengerPosture = "stand";
+    elevatorCalled = false;
     lastCab = lastSaloon = null;
     lastBell = 0;
     train = newJourney(
@@ -281,6 +306,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (!desks) {
       const kit = sceneryKit(request);
       positionTrack = buildRoute(scene, kit, blocks, uniforms);
+      scene.userData.setPlatformLayout($("platformLayout").value);
       transit = buildTransit(scene, kit);
       const startIndex = scene.children.length;
       desks = buildCabins(scene, kit, blocks, uniforms);
@@ -361,6 +387,112 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     }
     request();
   }
+  const ticketDialog = $("ticketVending"),
+    ticketForm = $("ticketPurchase"),
+    ticketDestination = $("ticketDestination"),
+    ticketQuantity = $("ticketQuantity"),
+    ticketPayment = $("ticketPayment"),
+    ticketStatus = $("ticketStatus"),
+    coinInserted = $("coinInserted"),
+    purchaseTicket = $("purchaseTicket");
+  let insertedCoins = 0;
+  if (!ticketDestination.options.length) {
+    routeStops.forEach((name, index) => {
+      ticketDestination.add(new Option(name, String(index)));
+    });
+  }
+  function ticketFare() {
+    const stops = Math.abs(+ticketDestination.value - train.station.index);
+    return (25 + (stops - 1) * 2) * ticketQuantity.valueAsNumber;
+  }
+  function updateTicketFare() {
+    ticketStatus.textContent = "";
+    $("ticketFare").textContent = ticketQuantity.validity.valid
+      ? "NT$ " + ticketFare()
+      : "請輸入 1 至 8 張";
+    updateCoinPayment();
+  }
+  function updateCoinPayment() {
+    const card = ticketPayment.value === "card";
+    $("coinPanel").hidden = card;
+    coinInserted.textContent = "NT$ " + insertedCoins;
+    purchaseTicket.disabled =
+      !ticketQuantity.validity.valid || (!card && insertedCoins < ticketFare());
+  }
+  document.querySelectorAll("[data-coin]").forEach((button) => {
+    button.onclick = () => {
+      insertedCoins += +button.dataset.coin;
+      ticketStatus.textContent = "";
+      coinInserted.classList.remove("coinAccepted");
+      void coinInserted.offsetWidth;
+      coinInserted.classList.add("coinAccepted");
+      sound.enable();
+      sound.click(0.8);
+      updateCoinPayment();
+    };
+  });
+  ticketDestination.onchange = updateTicketFare;
+  ticketQuantity.oninput = updateTicketFare;
+  ticketPayment.onchange = updateTicketFare;
+  function openTicketMachine() {
+    if (
+      ticketDialog.open ||
+      transfer ||
+      train.paused ||
+      location !== "concourse"
+    )
+      return;
+    clearInput();
+    sound.silence();
+    ops.quiet();
+    ticketForm.reset();
+    const origin = train.station.index;
+    for (const option of ticketDestination.options)
+      option.disabled = +option.value === origin;
+    ticketDestination.value = String(
+      origin === routeStops.length - 1 ? origin - 1 : origin + 1,
+    );
+    insertedCoins = 0;
+    updateTicketFare();
+    ticketDialog.showModal();
+  }
+  $("ticketMachine").onclick = openTicketMachine;
+  $("cancelTicket").onclick = () => ticketDialog.close();
+  ticketDialog.onclose = () => {
+    previous = 0;
+    canvas.focus({ preventScroll: true });
+    request();
+  };
+  ticketForm.onsubmit = (event) => {
+    event.preventDefault();
+    if (!ticketForm.reportValidity()) return;
+    if (ticketPayment.value === "cash" && insertedCoins < ticketFare()) {
+      ticketStatus.textContent =
+        "金額不足，還需投入 NT$ " + (ticketFare() - insertedCoins);
+      return;
+    }
+    const quantity = +ticketQuantity.value,
+      fare = ticketFare(),
+      destination = routeStops[+ticketDestination.value],
+      payment = ticketPayment.value === "cash" ? "現金" : "悠遊卡／信用卡";
+    ticketStatus.textContent =
+      "模擬出票 " +
+      quantity +
+      " 張至 " +
+      destination +
+      "，應付 NT$ " +
+      fare +
+      "（" +
+      payment +
+      "）。" +
+      (ticketPayment.value === "cash"
+        ? "找零 NT$ " + (insertedCoins - fare) + "。"
+        : "");
+    insertedCoins = 0;
+    updateCoinPayment();
+    sound.enable();
+    sound.signal("door", 0.55);
+  };
   function go(id, quick = false) {
     if (transfer) return false;
     const guest = train.scenario === "passenger";
@@ -384,6 +516,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       lastSaloon = { foot, lateral, yaw, pitch };
     }
     clearInput(false);
+    elevatorCalled = false;
+    if (stationPositions[id]) passengerPosture = "stand";
     location = id;
     train.onPlatform = !!stationPositions[id];
     train.inDoorway = false;
@@ -423,6 +557,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   }
   function walk(forward, right = 0) {
     if (transfer || train.paused) return;
+    passengerPosture = "stand";
     const dx = -forward * Math.cos(yaw) + right * Math.sin(yaw);
     const dy = forward * Math.sin(yaw) + right * Math.cos(yaw);
     if (location === "concourse") {
@@ -454,6 +589,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     lateral = step.y;
     if (train.inDoorway && !step.inDoorway) $("feedback").hidden = true;
     train.inDoorway = step.inDoorway;
+    if (!step.platform) elevatorCalled = false;
     train.onPlatform = step.platform;
     location = step.platform
       ? "platform"
@@ -696,6 +832,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       ready = train.ready;
     const state = [
       !!transfer,
+      passengerPosture,
+      elevatorCalled,
       train.paused,
       train.scenario,
       train.service?.phase,
@@ -739,6 +877,18 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
           (train.moving && option.value !== drivingEnd(train)));
     $("desk").hidden = guest && !train.onPlatform;
     $("walk").hidden = !!c || !!transfer;
+    $("elevatorRide").textContent =
+      location === "concourse" ? "上電梯" : "下電梯";
+    $("elevatorRide").disabled = !elevatorCalled;
+    $("elevatorCall").disabled = elevatorCalled;
+    $("passengerActions").hidden =
+      !guest || !!c || !!transfer || train.onPlatform;
+    for (const [id, posture] of [
+      ["passengerSit", "sit"],
+      ["passengerStand", "stand"],
+      ["passengerStrap", "strap"],
+    ])
+      $(id).setAttribute("aria-pressed", String(passengerPosture === posture));
     const stationReady = !!train.station.arrived && !train.moving;
     const passenger = !c;
     $("stationDoor").hidden =
@@ -845,6 +995,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     if (
       !dialog.open ||
       document.hidden ||
+      ticketDialog.open ||
       $("instructions").open ||
       $("journeys").open
     )
@@ -916,7 +1067,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         ? stationPositions.platform[2]
         : location === "concourse"
           ? stationPositions.concourse[2]
-          : 3.1,
+          : passengerPosture === "sit"
+            ? 2.42
+            : passengerPosture === "strap"
+              ? 2.98
+              : 3.1,
     );
     let roll = 0;
     if (inCab()) {
@@ -1100,6 +1255,23 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     target.style.top = p.y + "px";
   }
   function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left,
+      y = e.clientY - r.top;
+    ray.setFromCamera(
+      { x: (x * 2) / r.width - 1, y: 1 - (y * 2) / r.height },
+      camera,
+    );
+    if (
+      location === "concourse" &&
+      !train.paused &&
+      !transfer &&
+      ray.intersectObjects(
+        scene.userData.platform?.userData.ticketMachines || [],
+        false,
+      ).length
+    )
+      return "ticketMachine";
     if (
       !inCab() ||
       !train.end ||
@@ -1108,13 +1280,6 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
       train.paused
     )
       return null;
-    const r = canvas.getBoundingClientRect();
-    const x = e.clientX - r.left,
-      y = e.clientY - r.top;
-    ray.setFromCamera(
-      { x: (x * 2) / r.width - 1, y: 1 - (y * 2) / r.height },
-      camera,
-    );
     const c = train.cab;
     const usable = (id) =>
       id === "key"
@@ -1174,6 +1339,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     $("target").hidden = true;
   };
   const controlTips = {
+    ticketMachine: "自動售票機｜點按模擬購票",
     key: "駕駛鑰匙｜點按或向右轉動",
     lid: "主控台蓋板｜點按或向上掀開",
     lever: "主控桿｜前推牽引，後拉制動",
@@ -1196,7 +1362,11 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
   };
   function move(e) {
     if (!drag) {
-      if (e.target === canvas && train.end && e.pointerType === "mouse") {
+      if (
+        e.target === canvas &&
+        (train.end || location === "concourse") &&
+        e.pointerType === "mouse"
+      ) {
         const id = pick(e);
         const tip = controlTips[id] || "";
         if (canvas.title !== tip) canvas.title = tip;
@@ -1226,7 +1396,7 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         0,
         1,
       );
-    } else if (!drag.id) {
+    } else if (!drag.id || drag.id === "ticketMachine") {
       yaw = drag.yaw - dx * 0.005;
       pitch = clamp(drag.pitch + dy * 0.005, -1.4, 1.4);
     }
@@ -1255,6 +1425,8 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
         moved ? (c.open ? c.angle > 0.73 : c.angle > 0.27) : !c.open,
       );
       sound.click(1);
+    } else if (id === "ticketMachine" && !moved) {
+      openTicketMachine();
     } else if (id && !moved) {
       activateControl(id);
     } else if (!id && !moved && (view === "front" || view === "outside"))
@@ -1330,6 +1502,23 @@ function createRide({ renderer, blocks, uniforms, returnToViewer }) {
     yaw += Math.PI;
     request();
   };
+  for (const [id, posture] of [
+    ["passengerSit", "sit"],
+    ["passengerStand", "stand"],
+    ["passengerStrap", "strap"],
+  ])
+    $(id).onclick = () => {
+      passengerPosture = posture;
+      feedback(
+        posture === "sit"
+          ? "旅客動作：坐下"
+          : posture === "strap"
+            ? "旅客動作：握住車廂手拉環"
+            : "旅客動作：站著",
+      );
+      refresh();
+      request();
+    };
   $("desk").onclick = () => {
     go(
       stationPositions[location]
